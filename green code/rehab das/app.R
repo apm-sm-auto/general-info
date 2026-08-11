@@ -12,10 +12,154 @@ library(reactable)
 
 gs4_deauth()
 
-project_category_data <- read_sheet("https://docs.google.com/spreadsheets/d/1YTP3XM-D7xeP6oSaoFNU5N-4pwObsi3pI87gDPNQxXI/edit?usp=sharing", sheet = "Kategorisasi_Project")
-area_detail_data <- read_sheet("https://docs.google.com/spreadsheets/d/1YTP3XM-D7xeP6oSaoFNU5N-4pwObsi3pI87gDPNQxXI/edit?usp=sharing", sheet = "Detail Petak")
-summary_resources_data <- read_sheet("https://docs.google.com/spreadsheets/d/1YTP3XM-D7xeP6oSaoFNU5N-4pwObsi3pI87gDPNQxXI/edit?usp=sharing", sheet = "Summary Resources")
-detail_vendor_data <- read_sheet("https://docs.google.com/spreadsheets/d/1YTP3XM-D7xeP6oSaoFNU5N-4pwObsi3pI87gDPNQxXI/edit?usp=sharing", sheet = "Detail Vendor")
+# ---- Data ------------------------------------------------------------------
+
+SHEET_URL <- "https://docs.google.com/spreadsheets/d/1YTP3XM-D7xeP6oSaoFNU5N-4pwObsi3pI87gDPNQxXI/edit?usp=sharing"
+
+project_category_data <- read_sheet(SHEET_URL, sheet = "Kategorisasi_Project")
+area_detail_data      <- read_sheet(SHEET_URL, sheet = "Detail Petak")
+summary_resources_data <- read_sheet(SHEET_URL, sheet = "Summary Resources")
+detail_vendor_data    <- read_sheet(SHEET_URL, sheet = "Detail Vendor")
+
+# ---- Area Detail: pre-compute totals + category list ------------------------
+# TOTAL row must land at the end of each "Kategori Rehab DAS" group. Rows are
+# sorted by that column first so they're contiguous, then grouped/summed by
+# it (not Blok) so the TOTAL always lands at the bottom of its own category
+# instead of mid-group. Done at top-level (not inside server) since the
+# resulting category list is also needed to build the UI's filter dropdown.
+GROUP_COL <- "Kategori Rehab DAS"
+
+area_num_cols <- c("Luas RKP (Ha)", "Area Terkendala (Ha)", "Luas Efektif (Ha)", "Sisa Belum Serah Terima")
+
+area_detail_data <- area_detail_data %>%
+  mutate(across(all_of(area_num_cols), ~ as.numeric(as.character(.))))
+
+if (!GROUP_COL %in% names(area_detail_data)) {
+  warning(sprintf(
+    "Column '%s' not found in Detail Petak sheet (columns present: %s). Falling back to grouping by 'Blok'.",
+    GROUP_COL, paste(names(area_detail_data), collapse = ", ")
+  ))
+  GROUP_COL <- "Blok"
+}
+
+area_with_totals <- area_detail_data %>%
+  arrange(.data[[GROUP_COL]]) %>%
+  group_by(.data[[GROUP_COL]]) %>%
+  group_modify(~ {
+    dat <- .x
+    total_row <- as_tibble(lapply(dat, function(col) if (is.numeric(col)) sum(col, na.rm = TRUE) else NA))
+    total_row[[GROUP_COL]] <- unique(dat[[GROUP_COL]])
+    if (GROUP_COL != "Blok") total_row$Blok <- "TOTAL"
+    total_row$is_total <- TRUE
+    bind_rows(dat %>% mutate(is_total = FALSE), total_row)
+  }) %>%
+  ungroup()
+
+kategori_choices <- sort(unique(area_with_totals[[GROUP_COL]]))
+
+# Modal IDs used throughout the UI and to wire up show/hide observers.
+MODAL_IDS <- c("project_category", "area_detail", "summary_resources", "detail_vendor")
+
+
+# ---- Shared reactable styling -----------------------------------------------
+
+# Standard theme reused by every table in the app.
+app_theme <- reactableTheme(
+  headerStyle = list(
+    background = "#3C7D22",
+    color = "white",
+    fontWeight = "600",
+    textAlign = "center",
+    "padding-top" = "8px",
+    "padding-bottom" = "8px"
+  ),
+  tableStyle = list(borderCollapse = "collapse"),
+  inputStyle = list(color = "black"),
+  paginationStyle = list(color = "black"),
+  pageButtonStyle = list(color = "black")
+)
+
+# Default per-cell style: white background, black text, centered.
+default_cell_def <- colDef(
+  align = "center",
+  style = list(background = "white", color = "black")
+)
+
+# Wraps a plain reactable() call with the shared theme/defaults, so each
+# card's server block only needs to specify what's actually different
+# about that table (columns, grouping, row styling, etc.).
+make_table <- function(data, ..., bordered = FALSE, pagination = FALSE, searchable = TRUE) {
+  reactable(
+    data,
+    striped = FALSE,
+    bordered = bordered,
+    searchable = searchable,
+    highlight = TRUE,
+    pagination = pagination,
+    defaultColDef = default_cell_def,
+    theme = app_theme,
+    ...
+  )
+}
+
+# Style helper for "Summary Resources": category rows (from main_categories)
+# are bolded with a light background + bottom border; detail rows are plain
+# (with a left indent on the Item column). Avoids repeating this function
+# body once per column.
+category_row_style <- function(is_category_vec, indent_first_col = FALSE) {
+  function(value, index) {
+    if (isTRUE(is_category_vec[index])) {
+      list(
+        color = "black",
+        fontWeight = "bold",
+        backgroundColor = "#f8f9fa",
+        borderBottom = "1px solid #dee2e6"
+      )
+    } else if (indent_first_col) {
+      list(color = "black", paddingLeft = "20px", fontWeight = "normal")
+    } else {
+      list(color = "black", fontWeight = "normal")
+    }
+  }
+}
+
+
+# ---- UI ----------------------------------------------------------------------
+
+# One "feature card" (image + title + modal trigger) so each of the four
+# cards below is a single declarative call instead of ~25 lines of
+# hand-nested divs each.
+feature_card <- function(modal_id, title, img_src, modal_content) {
+  div(class = "feature-card",
+      img(src = img_src),
+      div(class = "content",
+          h3(title),
+          semanticPage(
+            title = modal_id,
+            shinyjs::useShinyjs(),
+            bulmaActionButton(paste0("showModal_", modal_id), tags$b("More Information"), wrap = FALSE),
+            div(
+              class = "ui modal",
+              id = paste0("myModal_", modal_id),
+              style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
+              div(class = "header", title),
+              div(class = "content", br(), modal_content),
+              div(
+                class = "actions",
+                div(class = "ui button", id = paste0("closeModal_", modal_id), "Close", style = "float: right;")
+              )
+            )
+          )
+      )
+  )
+}
+
+# A single full-width reactable inside the white "box" wrapper used in every modal.
+table_box <- function(output_id) {
+  bulmaColumns(
+    bulmaColumn(class = "column is-12", div(class = "box", reactableOutput(output_id)))
+  )
+}
 
 ui <- fluidPage(
   
@@ -29,16 +173,9 @@ ui <- fluidPage(
           text-align: center;
           height: 100vh;
         }
-        h1 {
-          font-weight: bold;
-          font-size: 2.5em;
-        }
-        p {
-          color: black;
-        }
-        h3 {
-          color: black;
-        }
+        h1 { font-weight: bold; font-size: 2.5em; }
+        p  { color: black; }
+        h3 { color: black; }
         .display-card {
           display: flex;
           gap: 25px;
@@ -102,19 +239,41 @@ ui <- fluidPage(
           background-color: #F7F7F7;
           color: #444F3F;
         }
-        .column.is-8 {
-          flex: 0 0 66%;
-          max-width: 66%;
-        }
-        .column.is-4 {
-          flex: 0 0 34%;
-          max-width: 34%;
-        }
-        .horizontal{
-          display: flex;
-        }
-        .reactable {
+        .column.is-8 { flex: 0 0 66%; max-width: 66%; }
+        .column.is-4 { flex: 0 0 34%; max-width: 34%; }
+        .horizontal { display: flex; }
+        .reactable { background-color: white !important; }
+        /* Safety net: reactable body cells always render black text,
+           regardless of whether a colDef's style() function remembered to
+           set `color` explicitly. Without this, cells that omit `color`
+           silently inherit body's near-white (#F7F7F7) text color and
+           become nearly invisible on the white table background. Scoped
+           to .rt-td (body cells) only, so header text stays white. */
+        .reactable .rt-td { color: black !important; }
+        /* Fix Shiny selectInput/textInput text rendering white-on-white
+           (inherited from body's white color) inside the Area Detail
+           filter bar. Wildcard + higher specificity to beat Shiny's
+           bundled Selectize theme CSS, which otherwise wins the cascade
+           tie against a plain .option rule. */
+        .selectize-control.single .selectize-input,
+        .selectize-control.single .selectize-input input,
+        .selectize-dropdown.single,
+        .selectize-dropdown.single .selectize-dropdown-content,
+        select, .form-control {
+          color: black !important;
           background-color: white !important;
+        }
+        .selectize-dropdown.single .selectize-dropdown-content .option,
+        .selectize-dropdown.single .selectize-dropdown-content .option * {
+          color: black !important;
+          background-color: white !important;
+        }
+        .selectize-dropdown.single .selectize-dropdown-content .option.active {
+          background-color: #f0f0f0 !important;
+        }
+        .selectize-control.single .selectize-input .item,
+        .selectize-control.single .selectize-input .item * {
+          color: black !important;
         }
       "))
     ),
@@ -124,466 +283,159 @@ ui <- fluidPage(
     br(),
     
     div(class = "display-card",
-        # Card 1: Project Category
-        div(class = "feature-card",
-            img(src = "https://cdn.antaranews.com/cache/1200x800/2024/01/22/Foto-DAS-Adaro.jpeg"),
-            div(class = "content",
-                h3("Project Category"),
-                semanticPage(
-                  title = "project_category",
-                  shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_project_category", tags$b("More Information"), wrap = FALSE),
-                  div(
-                    class = "ui modal",
-                    id = "myModal_project_category",
-                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Project Category"),
-                    div(class = "content",
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", div(class = "box", reactableOutput("project_category_section1")))
-                        )
-                    ),
-                    div(
-                      class = "actions",
-                      div(class = "ui button", id = "closeModal_project_category", "Close", style = "float: right;")
-                    )
-                  )
-                )
-            )
+        feature_card(
+          "project_category", "Project Category",
+          "https://cdn.antaranews.com/cache/1200x800/2024/01/22/Foto-DAS-Adaro.jpeg",
+          table_box("project_category_section1")
         ),
-        
-        # Card 2: Area Detail
-        div(class = "feature-card",
-            img(src = "https://www.technogis.co.id/wp-content/uploads/2024/06/Aplikasi-Peta-Kawasan-Hutan-Memanfaatkan-Teknologi-untuk-Pengelolaan-Hutan.webp"),
-            div(class = "content",
-                h3("Area Detail"),
-                semanticPage(
-                  title = "area_detail",
-                  shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_area_detail", tags$b("More Information"), wrap = FALSE),
-                  div(
-                    class = "ui modal",
-                    id = "myModal_area_detail",
-                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Area Detail"),
-                    div(class = "content",
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", div(class = "box", reactableOutput("area_detail_main")))
+        feature_card(
+          "area_detail", "Area Detail",
+          "https://www.technogis.co.id/wp-content/uploads/2024/06/Aplikasi-Peta-Kawasan-Hutan-Memanfaatkan-Teknologi-untuk-Pengelolaan-Hutan.webp",
+          bulmaColumns(
+            bulmaColumn(class = "column is-12",
+                        div(class = "box",
+                            div(class = "horizontal",
+                                style = "gap: 10px; justify-content: flex-end; margin-bottom: 12px; flex-wrap: wrap;",
+                                textInput(
+                                  "area_search", label = NULL,
+                                  placeholder = "Search...", width = "220px"
+                                )
+                            ),
+                            reactableOutput("area_detail_main")
                         )
-                    ),
-                    div(
-                      class = "actions",
-                      div(class = "ui button", id = "closeModal_area_detail", "Close", style = "float: right;")
-                    )
-                  )
-                )
             )
+          )
         ),
-        
-        # Card 3: Summary Resources
-        div(class = "feature-card",
-            img(src = "https://akcdn.detik.net.id/visual/2015/05/28/dac4cddc-4bc0-433a-9a50-e41ff01c133a_169.jpg?w=1200"),
-            div(class = "content",
-                h3("Summary Resources"),
-                semanticPage(
-                  title = "summary_resources",
-                  shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_summary_resources", tags$b("More Information"), wrap = FALSE),
-                  div(
-                    class = "ui modal",
-                    id = "myModal_summary_resources",
-                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Summary Resources"),
-                    div(class = "content",
-                        br(),
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", div(class = "box", reactableOutput("summary_resources_section")))
-                        )
-                    ),
-                    div(
-                      class = "actions",
-                      div(class = "ui button", id = "closeModal_summary_resources", "Close", style = "float: right;")
-                    )
-                  )
-                )
-            )
+        feature_card(
+          "summary_resources", "Summary Resources",
+          "https://akcdn.detik.net.id/visual/2015/05/28/dac4cddc-4bc0-433a-9a50-e41ff01c133a_169.jpg?w=1200",
+          table_box("summary_resources_section")
         ),
-        
-        # Card 4: Detail Vendor
-        div(class = "feature-card",
-            img(src = "https://assetd.kompas.id/rcs7pX7CGTp5SUfEzPkhAh236XI=/fit-in/1024x855/filters:format(webp):quality(80)/https://asset.kgnewsroom.com/photo/pre/2020/11/08/4ecb30c2-2163-49fc-b16d-755c680be144_JPG.jpg"),
-            div(class = "content",
-                h3("Detail Vendor"),
-                semanticPage(
-                  title = "detail_vendor",
-                  shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_detail_vendor", tags$b("More Information"), wrap = FALSE),
-                  div(
-                    class = "ui modal",
-                    id = "myModal_detail_vendor",
-                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Detail Vendor"),
-                    div(class = "content",
-                        br(),
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", div(class = "box", reactableOutput("detail_vendor")))
-                        )
-                    ),
-                    div(
-                      class = "actions",
-                      div(class = "ui button", id = "closeModal_detail_vendor", "Close", style = "float: right;")
-                    )
-                  )
-                )
-            )
+        feature_card(
+          "detail_vendor", "Detail Vendor",
+          "https://assetd.kompas.id/rcs7pX7CGTp5SUfEzPkhAh236XI=/fit-in/1024x855/filters:format(webp):quality(80)/https://asset.kgnewsroom.com/photo/pre/2020/11/08/4ecb30c2-2163-49fc-b16d-755c680be144_JPG.jpg",
+          table_box("detail_vendor")
         )
     )
   )
 )
 
-server <- function(input, output, session) {
 
-  observeEvent(input$showModal_project_category, {
-    shinyjs::runjs("$('#myModal_project_category').modal('show');")
-  })
-  observeEvent(input$closeModal_project_category, {
-    shinyjs::runjs("$('#myModal_project_category').modal('hide');")
+# ---- Server ------------------------------------------------------------------
+
+server <- function(input, output, session) {
+  
+  # Wire up show/hide for every modal in one loop instead of 4 repeated pairs.
+  lapply(MODAL_IDS, function(id) {
+    observeEvent(input[[paste0("showModal_", id)]], {
+      shinyjs::runjs(sprintf("$('#myModal_%s').modal('show');", id))
+    })
+    observeEvent(input[[paste0("closeModal_", id)]], {
+      shinyjs::runjs(sprintf("$('#myModal_%s').modal('hide');", id))
+    })
   })
   
-  observeEvent(input$showModal_area_detail, {
-    shinyjs::runjs("$('#myModal_area_detail').modal('show');")
-  })
-  observeEvent(input$closeModal_area_detail, {
-    shinyjs::runjs("$('#myModal_area_detail').modal('hide');")
-  })
-  
-  observeEvent(input$showModal_summary_resources, {
-    shinyjs::runjs("$('#myModal_summary_resources').modal('show');")
-  })
-  observeEvent(input$closeModal_summary_resources, {
-    shinyjs::runjs("$('#myModal_summary_resources').modal('hide');")
-  })
-  
-  observeEvent(input$showModal_detail_vendor, {
-    shinyjs::runjs("$('#myModal_detail_vendor').modal('show');")
-  })
-  observeEvent(input$closeModal_detail_vendor, {
-    shinyjs::runjs("$('#myModal_detail_vendor').modal('hide');")
-  })
-  
-  # Card 1
-  modified_project_data <- project_category_data %>%
-    select(-`Luas Total (Ha)`)  
-  
+  # ---- Card 1: Project Category ----
+  # Kategorisasi_Project sheet: Kategori | Wilayah | Lokasi DAS | Pemangku |
+  # Jumlah Blok | Luas Total (Ha). Each row is already one Kategori, so this
+  # is a plain table -- no grouping/aggregation needed.
   output$project_category_section1 <- renderReactable({
-    reactable(
-      modified_project_data,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = TRUE,
-      highlight = TRUE,
-      pagination = FALSE,
-      groupBy = "Kategori",  
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
+    make_table(
+      project_category_data,
+      bordered = TRUE,
       columns = list(
-        Kategori = colDef(
-          aggregate = "unique",
-          style = list(
-            fontWeight = "bold",
-            background = "white",   
-            color = "black"        
-          )
-        ),
-        DAS = colDef(aggregate = "unique"),
-        Pemangku = colDef(aggregate = "unique"),
-        `Blok Tanam` = colDef(aggregate = "unique"),
-        `Luas Blok (Ha)` = colDef(
-          aggregate = "sum",  
-          format = colFormat(digits = 2),
-          style = function(value, index) {
-            if (is.na(index)) {
-              list(
-                fontWeight = "bold",
-                background = "white",  
-                color = "black",       
-                borderTop = "2px solid #3C7D22"
-              )
-            } else {
-              list(
-                background = "white", 
-                color = "black"        
-              )
-            }
-          }
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black"),
-        groupHeaderStyle = list(
-          background = "#e8f5e8",
-          fontWeight = "bold",
-          borderBottom = "1px solid #3C7D22"
-        ),
-        rowGroupStyle = list(
-          background = "white",
-          color = "black"
-        )
+        Kategori = colDef(align = "left", style = list(fontWeight = "bold", background = "white", color = "black")),
+        Wilayah = colDef(align = "center"),
+        `Lokasi DAS` = colDef(align = "left"),
+        Pemangku = colDef(align = "left"),
+        `Jumlah Blok` = colDef(align = "center"),
+        `Luas Total (Ha)` = colDef(align = "center", format = colFormat(digits = 2))
       )
     )
   })
   
-  # Card 2
-  num_cols <- c("Luas RKP (Ha)", "Area Terkendala (Ha)",
-                "Luas Efektif (Ha)", "Sisa Belum Serah Terima")
-  
-  area_detail_data <- area_detail_data %>%
-    mutate(across(all_of(num_cols), ~ as.numeric(as.character(.)), .names = "{.col}"))
-  
-  area_with_totals <- area_detail_data %>%
-    group_by(Blok) %>%
-    group_modify(~ {
-      dat <- .x
-      total_row_list <- lapply(dat, function(col) {
-        if (is.numeric(col)) sum(col, na.rm = TRUE) else NA
-      })
-      total_row_list[["Blok"]] <- unique(dat$Blok)
-      total_row_list[["Kategori"]] <- "TOTAL"         
-      total_row_list[["is_total"]] <- TRUE
-      total_row <- as_tibble(total_row_list)
-      
-      dat <- dat %>% mutate(is_total = FALSE)
-      bind_rows(dat, total_row)
-    }) %>%
-    ungroup()
+  # ---- Card 2: Area Detail ----
+  # Kategori dropdown + free-text search live outside the table (in the UI,
+  # above reactableOutput) instead of reactable's built-in per-column filter
+  # row / search box, so both controls sit inline together. This reactive
+  # applies both to the pre-computed area_with_totals (see top-level data
+  # prep) and feeds the filtered result straight into the table.
+  area_filtered <- reactive({
+    dat <- area_with_totals
+    
+    if (!is.null(input$area_kategori_filter) && nzchar(input$area_kategori_filter)) {
+      dat <- dat[dat[[GROUP_COL]] == input$area_kategori_filter, , drop = FALSE]
+    }
+    
+    if (!is.null(input$area_search) && nzchar(trimws(input$area_search))) {
+      term <- trimws(input$area_search)
+      match_rows <- apply(dat, 1, function(row) any(grepl(term, row, ignore.case = TRUE)))
+      dat <- dat[match_rows, , drop = FALSE]
+    }
+    
+    dat
+  })
   
   output$area_detail_main <- renderReactable({
-    reactable(
-      area_with_totals,
+    dat <- area_filtered()
+    
+    make_table(
+      dat,
       pagination = TRUE,
-      searchable = TRUE,
-      highlight = TRUE,
-      style = list(
-        background = "white",
-        color = "black"
-      ),
-      defaultColDef = colDef(align = "center"),
+      searchable = FALSE,
       rowStyle = function(index) {
-        row <- area_with_totals[index, ]
-        if (isTRUE(row$is_total)) {
+        if (isTRUE(dat$is_total[index])) {
           list(
-            color = "black", 
+            color = "black",
             backgroundColor = "#f8f9fa",
             borderTop = "1px solid #dee2e6",
-            borderBottom = "1px solid #dee2e6")
+            borderBottom = "1px solid #dee2e6",
+            fontWeight = "bold"
+          )
         } else {
           list()
         }
       },
       columns = list(
         `Luas RKP (Ha)` = colDef(format = colFormat(digits = 2)),
-        `Area Terkendali (Ha)` = colDef(format = colFormat(digits = 2)),
+        `Area Terkendala (Ha)` = colDef(format = colFormat(digits = 2)),
         `Luas Efektif (Ha)` = colDef(format = colFormat(digits = 2)),
         `Sisa Belum Serah Terima` = colDef(format = colFormat(digits = 2)),
         User = colDef(show = FALSE),
         is_total = colDef(show = FALSE)
-      ),
-      theme = reactableTheme(
-        headerStyle = list(background = "#3C7D22", color = "white", fontWeight = "600")
       )
     )
   })
   
-  # Card 3
+  # ---- Card 3: Summary Resources ----
   main_categories <- c("Sewa Rumah", "Tenaga Kerja", "Mobil", "Vendor Pelaksanaan Rehab DAS")
   
-  is_main_category <- function(item_name) {
-    return(item_name %in% main_categories)
-  }
-
   summary_resources_data <- summary_resources_data %>%
-    mutate(
-      is_category = is_main_category(Item),
-      row_type = ifelse(is_category, "category", "detail")
-    )
+    mutate(is_category = Item %in% main_categories)
+  
+  cat_style <- category_row_style(summary_resources_data$is_category)
+  item_style <- category_row_style(summary_resources_data$is_category, indent_first_col = TRUE)
   
   output$summary_resources_section <- renderReactable({
-    reactable(
+    make_table(
       summary_resources_data,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = TRUE,
-      style = list(
-        background = "white",
-        color = "black"
-      ),
-      highlight = TRUE,
-      pagination = FALSE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
       columns = list(
         is_category = colDef(show = FALSE),
-        row_type = colDef(show = FALSE),
-        
-        Item = colDef(
-          align = "left",
-          style = function(value, index) {
-            if (summary_resources_data$is_category[index]) {
-              list(
-                fontWeight = "bold",
-                backgroundColor = "#f8f9fa",
-                borderBottom = "1px solid #dee2e6"
-              )
-            } else {
-              list(
-                paddingLeft = "20px",
-                fontWeight = "normal"
-              )
-            }
-          }
-        ),
-        `Kalsel (AI)` = colDef(
-          style = function(value, index) {
-            if (summary_resources_data$is_category[index]) {
-              list(
-                fontWeight = "bold",
-                backgroundColor = "#f8f9fa",
-                borderBottom = "1px solid #dee2e6"
-              )
-            } else {
-              list(fontWeight = "normal")
-            }
-          }
-        ),
-        
-        `Kalteng (MC)` = colDef(
-          style = function(value, index) {
-            if (summary_resources_data$is_category[index]) {
-              list(
-                fontWeight = "bold",
-                backgroundColor = "#f8f9fa",
-                borderBottom = "1px solid #dee2e6"
-              )
-            } else {
-              list(fontWeight = "normal")
-            }
-          }
-        ),
-        
-        `Menoreh (AI)` = colDef(
-          style = function(value, index) {
-            if (summary_resources_data$is_category[index]) {
-              list(
-                fontWeight = "bold",
-                backgroundColor = "#f8f9fa",
-                borderBottom = "1px solid #dee2e6"
-              )
-            } else {
-              list(fontWeight = "normal")
-            }
-          }
-        ),
-        
-        `Jabar (AI)` = colDef(
-          style = function(value, index) {
-            if (summary_resources_data$is_category[index]) {
-              list(
-                fontWeight = "bold",
-                backgroundColor = "#f8f9fa",
-                borderBottom = "1px solid #dee2e6"
-              )
-            } else {
-              list(fontWeight = "normal")
-            }
-          }
-        ),
-        Keterangan = colDef(
-          align = "left",
-          style = function(value, index) {
-            if (summary_resources_data$is_category[index]) {
-              list(
-                fontWeight = "bold",
-                backgroundColor = "#f8f9fa",
-                borderBottom = "1px solid #dee2e6"
-              )
-            } else {
-              list(fontWeight = "normal")
-            }
-          }
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
+        Item = colDef(align = "left", style = item_style),
+        `Kalsel (AI)` = colDef(style = cat_style),
+        `Kalteng (MC)` = colDef(style = cat_style),
+        `Menoreh (AI)` = colDef(style = cat_style),
+        `Jabar (AI)` = colDef(style = cat_style),
+        Keterangan = colDef(align = "left", style = cat_style)
       )
     )
   })
   
-  
-  # Card 4
+  # ---- Card 4: Detail Vendor ----
   output$detail_vendor <- renderReactable({
-    reactable(
-      detail_vendor_data,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = TRUE,
-      highlight = TRUE,
-      pagination = TRUE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
+    make_table(detail_vendor_data, pagination = TRUE)
   })
-
+  
 }
 
 shinyApp(ui, server)
