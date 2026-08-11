@@ -2,32 +2,24 @@ library(shiny)
 library(shinybulma)
 library(shiny.semantic)
 library(dplyr)
+library(tidyr)
 library(highcharter)
 library(bsicons)
 library(DT)
 library(googlesheets4)
 library(shinyjs)
 library(zoo)
+library(memoise)
 library(reactable)
-library(flextable)
 library(officer)
 library(htmltools)
 
 gs4_deauth()
 
-action_plan_tjg <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "Action Plan TJG")
-jenis_bangunan_tjg <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "Jenis Bangunan TJG")
-tipe_bangunan_hlg <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "Tipe Bangunan HLG")
-aset <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "Asset")
-hgu_tanjung <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "hgu_tanjung")
-hgu_halong <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "hgu_halong")
-unit <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "Unit")
-listrik <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "Listrik")
-wtp <-  read_sheet("https://docs.google.com/spreadsheets/d/1lL5KF3vnfb3p_1OAUX89aQT1wXUhllXSOslbnsHJw78/edit?usp=sharing", sheet = "WTP")
-
-
+komparasi <- read_sheet("https://docs.google.com/spreadsheets/d/18X3TP1XVQdDgGq9j0KIqPV0BZRwgBglOcvuCt70hNcM/edit?usp=sharing")
 
 ui <- fluidPage(
+
   
   bulmaHero(
     tags$head(
@@ -99,7 +91,7 @@ ui <- fluidPage(
           align-self: flex-end;
           margin-top: 10px;
         }
-        #showModal_kebun_tjg, #showModal_kebun_halong, #showModal_asset {
+        #showModal_milestone, #showModal_activity, #showModal_business, #showModal_material, #showModal_supply, #showModal_peta, #showModal_production {
           background-color: #444F3F;
           color: white;
           border: none;
@@ -108,7 +100,7 @@ ui <- fluidPage(
           cursor: pointer;
           transition: background-color 0.3s ease, color 0.3s ease;
         }
-        #showModal_kebun_tjg:hover, #showModal_kebun_halong:hover, #showModal_asset:hover {
+        #showModal_milestone:hover, #showModal_activity:hover, #showModal_business:hover, #showModal_material:hover, #showModal_supply:hover, #showModal_peta:hover, #showModal_production:hover {
           background-color: #F7F7F7;
           color: #444F3F;
         }
@@ -130,174 +122,337 @@ ui <- fluidPage(
       "))
     ),
     br(),
-    h1("Plantation General Info"),
+    h1("Biomass General Info"),
     br(),
     br(),
     
     div(class = "display-card",
-        # Card 1: Kebun Tanjung
+        
+        # Card 1: Milestone Development
         div(class = "feature-card",
-            img(src = "emplacement_tjg_1.jpg"),
+            img(src = "https://img2.beritasatu.com/cache/investor/480x310-3/1661822121.png"),
             div(class = "content",
-                h3("Kebun Tanjung"),
+                h3("Milestone"),
                 semanticPage(
-                  title = "Kebun Tanjung",
+                  title = "Milestone Development",
                   shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_kebun_tjg", tags$b("More Information"), wrap = FALSE),
+                  bulmaActionButton("showModal_milestone", tags$b("More Information"), wrap = FALSE),
                   div(
                     class = "ui modal",
-                    id = "myModal_kebun_tjg",
+                    id = "myModal_milestone",
                     style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Kebun Tanjung"),
+                    div(class = "header", "Milestone Development"),
                     div(class = "content",
                         br(),
                         bulmaColumns(
-                          bulmaColumn(class = "column is-12", 
-                                      h2("HGU Kebun Tanjung", style = "color: #000000; margin-bottom: 20px;")
-                          ),
-                          bulmaColumn(class = "column is-12", div(uiOutput("hgu_tjg"))), br(),
-                          bulmaColumn(class = "column is-12", 
-                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                          h4("Tabel HGU", style = "color: #000; margin-bottom: 20px;"),
-                                          reactableOutput("hgu_tanjung")
-                                      )
+                          bulmaColumn(class = "column is-12", div(uiOutput("milestone1"))), br(),
+                          bulmaColumn(class = "column is-12", div(uiOutput("milestone2"))), br(),
+                          bulmaColumn(class = "column is-12", div(uiOutput("milestone3")))
                           )
-                        ), br(),
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", 
-                                      h2("Area Kebun Tanjung", style = "color: #000000; margin-bottom: 20px;")
-                          ),
-                          bulmaColumn(class = "column is-12", div(uiOutput("kebun_tjg_1"))), br(),
-                          bulmaColumn(class = "column is-12", div(uiOutput("kebun_tjg_2"))), br(),
-                          bulmaColumn(class = "column is-12", 
-                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                          h4("Jenis Bangunan", style = "color: #000; margin-bottom: 20px;"),
-                                          reactableOutput("jenis_bangunan_tanjung")
-                                      )
-                          )
-                        ),
-                        br(),
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", 
-                                      h2("Perumahan Tanjung", style = "color: #000000; margin-bottom: 20px;")
-                          ),
-                          bulmaColumn(class = "column is-12", div(uiOutput("rumah_tjg_1"))), br(),
-                          bulmaColumn(class = "column is-12", div(uiOutput("rumah_tjg_2"))), br(),
-                          bulmaColumn(class = "column is-12", 
-                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                          h4("Jenis Bangunan Halong", style = "color: #000; margin-bottom: 20px;"),
-                                          reactableOutput("action_plan")
-                                      )
-                          )
-                        )
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_kebun_tjg", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_milestone", "Close", style = "float: right;")
                     )
                   )
                 )
             )
         ),
         
-        # Card 2: Kebun Halong
+        # Card 2: Activity Plan
         div(class = "feature-card",
-            img(src = "rumah_hlg_2.jpg"),
+            img(src = "https://www.alamtri.com/files/news/image/1590/ATA%20Plantation%20&%20Mill.jpg"),
             div(class = "content",
-                h3("Kebun Halong"),
+                h3("Activity Plan"),
                 semanticPage(
-                  title = "Kebun Halong",
+                  title = "Activity Plan",
                   shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_kebun_halong", tags$b("More Information"), wrap = FALSE),
+                  bulmaActionButton("showModal_activity", tags$b("More Information"), wrap = FALSE),
                   div(
                     class = "ui modal",
-                    id = "myModal_kebun_halong",
+                    id = "myModal_activity",
                     style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Kebun Halong"),
+                    div(class = "header", "Activity Plan"),
                     div(class = "content",
                         br(),
                         bulmaColumns(
-                          bulmaColumn(class = "column is-12", 
-                                      h2("HGU Kebun Halong", style = "color: #000000; margin-bottom: 20px;")
-                          ),
-                          bulmaColumn(class = "column is-12", div(uiOutput("hgu_hlg"))), br(),
-                          bulmaColumn(class = "column is-12", 
-                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                          h4("Tabel HGU", style = "color: #000; margin-bottom: 20px;"),
-                                          reactableOutput("hgu_halong")
-                                      )
-                          )
-                        ), br(),
-                        bulmaColumns(
-                          bulmaColumn(class = "column is-12", 
-                                      h2("Perumahan Halong", style = "color: #000000; margin-bottom: 20px;")
-                          ),
-                          bulmaColumn(class = "column is-12", div(uiOutput("rumah_hlg_1"))), br(),
-                          bulmaColumn(class = "column is-12", div(uiOutput("rumah_hlg_2"))), br(),
-                          bulmaColumn(class = "column is-12", 
-                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                          h4("Jenis Bangunan", style = "color: #000; margin-bottom: 20px;"),
-                                          reactableOutput("rumah_halong")
-                                      )
-                          )
-                        ),
+                          bulmaColumn(class = "column is-12", div(uiOutput("activity_plan")))
+                        )
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_kebun_halong", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_activity", "Close", style = "float: right;")
                     )
                   )
                 )
             )
         ),
         
-        # Card 3: Asset
+        # Card 3: Business Process
         div(class = "feature-card",
-            img(src = "https://storage.googleapis.com/storage-ajaib-prd-platform-wp-artifact/2022/08/Adaro-Energy-IDX-ADRO-800x445-1.jpeg"),
+            img(src = "https://media.licdn.com/dms/image/v2/C5603AQFum-lQ67z26g/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1560725164953?e=2147483647&v=beta&t=SpLSmyJnFYtRsA6FSmDx4b7w60bUJlemCbHj7ze16lk"),
             div(class = "content",
-                h3("Asset"),
+                h3("Business Process"),
                 semanticPage(
-                  title = "Asset",
+                  title = "Business Process",
                   shinyjs::useShinyjs(),
-                  bulmaActionButton("showModal_asset", tags$b("More Information"), wrap = FALSE),
+                  bulmaActionButton("showModal_business", tags$b("More Information"), wrap = FALSE),
                   div(
                     class = "ui modal",
-                    id = "myModal_asset",
+                    id = "myModal_business",
                     style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
-                    div(class = "header", "Asset Management"),
+                    div(class = "header", "Business Process"),
                     div(class = "content",
                         br(),
                         bulmaColumns(
-                          bulmaColumn(class = "column is-12", h2("Sarana Prasarana", style = "color: #000000; margin-bottom: 20px;"),
-                                      bulmaColumn(class = "column is-12", 
-                                                  div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                                      h4("Unit Sarana", style = "color: #000; margin-bottom: 20px;"),
-                                                      reactableOutput("unit")
-                                                  )
-                                      ), br(),
-                                      bulmaColumn(class = "column is-12", 
-                                                  div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                                      h4("Listrik", style = "color: #000; margin-bottom: 20px;"),
-                                                      reactableOutput("listrik")
-                                                  )
-                                      ), br(),
-                                      bulmaColumn(class = "column is-12", 
-                                                  div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                                      h4("Water Treatment Plan", style = "color: #000; margin-bottom: 20px;"),
-                                                      reactableOutput("wtp")
-                                                  )
+                          bulmaColumn(class = "column is-12", div(uiOutput("business_process")))
+                        )
+                    ),
+                    div(
+                      class = "actions",
+                      div(class = "ui button", id = "closeModal_business", "Close", style = "float: right;")
+                    )
+                  )
+                )
+            )
+        ),
+        
+        # Card 4: Material Resources
+        div(class = "feature-card",
+            img(src = "https://www.alamtri.com/files/news/image/808/adaro-service.jpg"),
+            div(class = "content",
+                h3("Material Resources"),
+                semanticPage(
+                  title = "Material Resources",
+                  shinyjs::useShinyjs(),
+                  bulmaActionButton("showModal_material", tags$b("More Information"), wrap = FALSE),
+                  div(
+                    class = "ui modal",
+                    id = "myModal_material",
+                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
+                    div(class = "header", "Material Resources"),
+                    div(class = "content",
+                        br(),
+                        bulmaColumns(
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Biomass Resources Potential", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources1")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Land Secure AI", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources2")
+                                      )
+                          ), br(), 
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Land Secure BC", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources3")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Pelepah Sawit & Karet - Kebun Sawit ATA", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources4")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Planting Wilayah Land Secure AI", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources4")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Pelepah Sawit & Karet - Kebun Sawit ATA", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources5")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Pelepah Sawit & Karet - Kebun Sawit ATA", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("biomass_resources6")
                                       )
                           )
-                        ), br(),
+                          
+                        )
+                    ),
+                    div(
+                      class = "actions",
+                      div(class = "ui button", id = "closeModal_material", "Close", style = "float: right;")
+                    )
+                  )
+                )
+            )
+        ),
+        
+        # Card 5: Supply & Demand
+        div(class = "feature-card",
+            img(src = "https://adaroindonesia.com/files/slide/image/12/Tentang-Kami-AAI.jpg"),
+            div(class = "content",
+                h3("Supply & Demand"),
+                semanticPage(
+                  title = "Supply & Demand",
+                  shinyjs::useShinyjs(),
+                  bulmaActionButton("showModal_supply", tags$b("More Information"), wrap = FALSE),
+                  div(
+                    class = "ui modal",
+                    id = "myModal_supply",
+                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
+                    div(class = "header", "Supply & Demand"),
+                    div(class = "content",
+                        br(),
                         bulmaColumns(
-                          bulmaColumn(class = "column is-12", h2("Asset", style = "color: #000000; margin-bottom: 20px;"),
-                                      reactableOutput("asset") 
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Pemenuhan Demand MSW", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("supply1")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Pemenuhan Demand RLI", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("supply2")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Rencana Panen dan Produksi", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("supply3")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Biomass Resources Potential", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("supply4")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Pemenuhan Demand MSW", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("supply5"), br(),
+                                          uiOutput("supply6"), br(),
+                                          reactableOutput("supply7")
+                                      )
+                          )
+                          
+                        )
+                    ),
+                    div(
+                      class = "actions",
+                      div(class = "ui button", id = "closeModal_supply", "Close", style = "float: right;")
+                    )
+                  )
+                )
+            )
+        ),
+        
+        # Card 6: Peta Lokasi
+        div(class = "feature-card",
+            img(src = "https://adaroindonesia.com/files/slide/image/8/Adaro%20Andalan%20Indonesia%20AAI%20Website%20Inside%20Header%202024%20-%20Tentang%20Kami.jpg"),
+            div(class = "content",
+                h3("Peta Lokasi"),
+                semanticPage(
+                  title = "Peta Lokasi",
+                  shinyjs::useShinyjs(),
+                  bulmaActionButton("showModal_peta", tags$b("More Information"), wrap = FALSE),
+                  div(
+                    class = "ui modal",
+                    id = "myModal_peta",
+                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
+                    div(class = "header", "Peta Lokasi"),
+                    div(class = "content",
+                        br(),
+                        bulmaColumns(
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Penanaman Area Land Secure", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("peta1")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Penanaman Kebun ATA Tanjung", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("peta2")
+                                      )
                           )
                         )
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_asset", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_peta", "Close", style = "float: right;")
+                    )
+                  )
+                )
+            )
+        ),
+        
+        # Card 7: Production Delivery
+        div(class = "feature-card",
+            img(src = "https://img2.beritasatu.com/cache/investor/480x310-3/1661822121.png"),
+            div(class = "content",
+                h3("Production Delivery"),
+                semanticPage(
+                  title = "Production Delivery",
+                  shinyjs::useShinyjs(),
+                  bulmaActionButton("showModal_production", tags$b("More Information"), wrap = FALSE),
+                  div(
+                    class = "ui modal",
+                    id = "myModal_production",
+                    style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
+                    div(class = "header", "Production Delivery"),
+                    div(class = "content",
+                        br(),
+                        bulmaColumns(
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Estimasi jarak dan Rencana Wood Chip", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("delivery1")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Ilustrasi Produksi", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("delivery2")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Wood Pellet Process", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("delivery3")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Transportasi Plant ke MSW/TPI", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("delivery4")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Milestone Development", style = "color: #000; margin-bottom: 20px;"),
+                                          uiOutput("delivery5")
+                                      )
+                          ), br(),
+                          bulmaColumn(class = "column is-12", 
+                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                          h4("Perbandingan Properties", style = "color: #000; margin-bottom: 20px;"),
+                                          reactableOutput("delivery6")
+                                      )
+                          )
+                        ), br(),
+                        bulmaColumn(class = "column is-12", 
+                                    div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
+                                        h4("Perbandingan Tanaman Biomass", style = "color: #000; margin-bottom: 20px;"),
+                                        uiOutput("delivery7")
+                                    )
+                        )
+                    ),
+                    div(
+                      class = "actions",
+                      div(class = "ui button", id = "closeModal_production", "Close", style = "float: right;")
                     )
                   )
                 )
@@ -308,165 +463,387 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+
+  observeEvent(input$showModal_milestone, {
+    shinyjs::runjs("$('#myModal_milestone').modal('show');")
+  })
+  observeEvent(input$closeModal_milestone, {
+    shinyjs::runjs("$('#myModal_milestone').modal('hide');")
+  })
+
+  observeEvent(input$showModal_activity, {
+    shinyjs::runjs("$('#myModal_activity').modal('show');")
+  })
+  observeEvent(input$closeModal_activity, {
+    shinyjs::runjs("$('#myModal_activity').modal('hide');")
+  })
+
+  observeEvent(input$showModal_business, {
+    shinyjs::runjs("$('#myModal_business').modal('show');")
+  })
+  observeEvent(input$closeModal_business, {
+    shinyjs::runjs("$('#myModal_business').modal('hide');")
+  })
+
+  observeEvent(input$showModal_material, {
+    shinyjs::runjs("$('#myModal_material').modal('show');")
+  })
+  observeEvent(input$closeModal_material, {
+    shinyjs::runjs("$('#myModal_material').modal('hide');")
+  })
+
+  observeEvent(input$showModal_supply, {
+    shinyjs::runjs("$('#myModal_supply').modal('show');")
+  })
+  observeEvent(input$closeModal_supply, {
+    shinyjs::runjs("$('#myModal_supply').modal('hide');")
+  })
+
+  observeEvent(input$showModal_peta, {
+    shinyjs::runjs("$('#myModal_peta').modal('show');")
+  })
+  observeEvent(input$closeModal_peta, {
+    shinyjs::runjs("$('#myModal_peta').modal('hide');")
+  })
   
-  observeEvent(input$showModal_kebun_tjg, {
-    shinyjs::runjs("$('#myModal_kebun_tjg').modal('show');")
+  observeEvent(input$showModal_production, {
+    shinyjs::runjs("$('#myModal_production').modal('show');")
   })
-  observeEvent(input$closeModal_kebun_tjg, {
-    shinyjs::runjs("$('#myModal_kebun_tjg').modal('hide');")
+  observeEvent(input$closeModal_production, {
+    shinyjs::runjs("$('#myModal_production').modal('hide');")
   })
-  
-  observeEvent(input$showModal_kebun_halong, {
-    shinyjs::runjs("$('#myModal_kebun_halong').modal('show');")
-  })
-  observeEvent(input$closeModal_kebun_halong, {
-    shinyjs::runjs("$('#myModal_kebun_halong').modal('hide');")
-  })
-  
-  observeEvent(input$showModal_asset, {
-    shinyjs::runjs("$('#myModal_asset').modal('show');")
-  })
-  observeEvent(input$closeModal_asset, {
-    shinyjs::runjs("$('#myModal_asset').modal('hide');")
+
+  output$milestone1 <- renderUI({
+    tags$img(
+      src = "milestone_dev1.png", 
+      alt = "milestone1", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
   })
   
-  # kebun tanjung
-  output$hgu_tanjung <- renderReactable({
+  output$milestone2 <- renderUI({
+    tags$img(
+      src = "milestone_dev2.png", 
+      alt = "milestone2", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$milestone3 <- renderUI({
+    tags$img(
+      src = "milestone_dev3.png", 
+      alt = "milestone3", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$activity_plan <- renderUI({
+    tags$img(
+      src = "activity_plan.png", 
+      alt = "activity_plan", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$business_process <- renderUI({
+    tags$img(
+      src = "business_process.png", 
+      alt = "business_process", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$biomass_resources1 <- renderUI({
+    tags$img(
+      src = "biomass_resources1.png", 
+      alt = "biomass_resources1", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$biomass_resources2 <- renderUI({
+    tags$img(
+      src = "biomass_resources2.png", 
+      alt = "biomass_resources2", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$biomass_resources3 <- renderUI({
+    tags$img(
+      src = "biomass_resources3.png", 
+      alt = "biomass_resources3", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$biomass_resources4 <- renderUI({
+    tags$img(
+      src = "biomass_resources4.png", 
+      alt = "biomass_resources4", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$biomass_resources5 <- renderUI({
+    tags$img(
+      src = "biomass_resources5.png", 
+      alt = "biomass_resources5", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$biomass_resources6 <- renderUI({
+    tags$img(
+      src = "biomass_resources6.png", 
+      alt = "biomass_resources6", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply1 <- renderUI({
+    tags$img(
+      src = "sd1.png", 
+      alt = "sd1", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply2 <- renderUI({
+    tags$img(
+      src = "sd2.png", 
+      alt = "sd2", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply3 <- renderUI({
+    tags$img(
+      src = "sd3.png", 
+      alt = "sd3", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply4 <- renderUI({
+    tags$img(
+      src = "sd4.png", 
+      alt = "sd4", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply5 <- renderUI({
+    tags$img(
+      src = "sd5.png", 
+      alt = "sd5", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply6 <- renderUI({
+    tags$img(
+      src = "sd6.png", 
+      alt = "sd6", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$supply7 <- renderUI({
+    tags$img(
+      src = "sd7.png", 
+      alt = "sd7", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$peta1 <- renderUI({
+    tags$img(
+      src = "peta1.png", 
+      alt = "peta1", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$peta2 <- renderUI({
+    tags$img(
+      src = "peta2.png", 
+      alt = "peta2", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery1 <- renderUI({
+    tags$img(
+      src = "delivery1.png", 
+      alt = "delivery1", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery2 <- renderUI({
+    tags$img(
+      src = "delivery2.png", 
+      alt = "delivery2", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery3 <- renderUI({
+    tags$img(
+      src = "delivery3.png", 
+      alt = "delivery3", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery4 <- renderUI({
+    tags$img(
+      src = "delivery4.png", 
+      alt = "delivery4", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery5 <- renderUI({
+    tags$img(
+      src = "delivery5.png", 
+      alt = "delivery5", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery7 <- renderUI({
+    tags$img(
+      src = "delivery7.png", 
+      alt = "delivery7", 
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$delivery6 <- renderReactable({
     reactable(
-      hgu_tanjung,
+      komparasi,
       striped = FALSE,
       bordered = FALSE,
-      searchable = FALSE,
+      searchable = TRUE,
       highlight = TRUE,
       pagination = FALSE,
       defaultColDef = colDef(
         align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
-  
-  output$hgu_tjg <- renderUI({
-    tags$img(
-      src = "hgu_tjg.png", 
-      alt = "hgu-tjg", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$kebun_tjg_1 <- renderUI({
-    tags$img(
-      src = "emplacement_tjg_1.jpg", 
-      alt = "emplacement_tjg_1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$kebun_tjg_2 <- renderUI({
-    tags$img(
-      src = "emplacement_tjg_2.png", 
-      alt = "emplacement_tjg_2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$jenis_bangunan_tanjung <- renderReactable({
-    
-    data_main <- jenis_bangunan_tjg %>%
-      filter(row_number() != n())
-    
-    total_emplasment <- sum(data_main$`Emplasment Induk`, na.rm = TRUE)
-    total_afdl <- sum(data_main$`Afdl Charlie`, na.rm = TRUE)  
-    total_rumah <- sum(data_main$`Total Rumah`, na.rm = TRUE)
-    
-    reactable(
-      data_main,
-      defaultColDef = colDef(
-        align = "center",
-        footerStyle = list(fontWeight = "bold", backgroundColor = "#e9ecef", color = "black"),
         style = list(
           background = "white",
           color = "black"
         )
       ),
       columns = list(
-        "No." = colDef(footer = "", width = 60),
-        "Jenis Bangunan" = colDef(footer = "GRAND TOTAL", align = "left", width = 150),
-        "Tahun Pembangunan" = colDef(footer = "", width = 140),
-        "Emplasment Induk" = colDef(footer = total_emplasment, width = 120),
-        "Afdl Charlie" = colDef(footer = total_afdl, width = 100),
-        "Total Rumah" = colDef(footer = total_rumah, width = 100)
-      ),
-      striped = TRUE,
-      highlight = TRUE,
-      bordered = FALSE,
-      theme = reactableTheme(
-        headerStyle = list(
-          backgroundColor = "#437057",
-          color = "white",
-          fontWeight = "bold"
-        )
-      )
-    )
-  })
-  
-  output$rumah_tjg_1 <- renderUI({
-    tags$img(
-      src = "rumah_tjg_1.jpg", 
-      alt = "rumah_tjg_1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$rumah_tjg_2 <- renderUI({
-    tags$img(
-      src = "rumah_tjg_2.jpg", 
-      alt = "rumah_tjg_2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$action_plan <- renderReactable({
-    reactable(
-      action_plan_tjg,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = FALSE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
+        Parameters = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
         ),
+        Units = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        Basis = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `Standar MSW` = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `SNI Premium` = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `SNI Standar` = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `SNI Utilitas` = colDef(
+          headerStyle = list(
+            background = "#90C966",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        Kaliandra = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `Gamal*` = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `Akasia*` = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        Karet = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        Sengon = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `Pelepah Sawit` = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `Bamboo*` = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        ),
+        `Sorgum*` = colDef(
+          headerStyle = list(
+            background = "#FFFF00",
+            color = "black",
+            fontWeight = "600"
+          )
+        )
+      ),
+      theme = reactableTheme(
         tableStyle = list(borderCollapse = "collapse"),
         inputStyle = list(color = "black"),
         paginationStyle = list(color = "black"),
@@ -475,223 +852,6 @@ server <- function(input, output, session) {
     )
   })
   
-  # kebun halong
-  output$hgu_hlg <- renderUI({
-    tags$img(
-      src = "hgu_hlg.png", 
-      alt = "hgu-hlg", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$hgu_halong <- renderReactable({
-    reactable(
-      hgu_halong,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = FALSE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
-  
-  output$rumah_hlg_1 <- renderUI({
-    tags$img(
-      src = "rumah_hlg_1.png", 
-      alt = "rumah_hlg_1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$rumah_hlg_2 <- renderUI({
-    tags$img(
-      src = "rumah_hlg_2.jpg", 
-      alt = "rumah_hlg_2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$rumah_halong <- renderReactable({
-    reactable(
-      tipe_bangunan_hlg,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = TRUE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
-  
-  # aset
-  output$asset <- renderReactable({
-    reactable(
-      aset,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = TRUE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
-
-  output$unit <- renderReactable({
-    reactable(
-      unit,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = FALSE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
-  
-  output$listrik <- renderReactable({
-    reactable(
-      listrik,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = FALSE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
-  
-  output$wtp <- renderReactable({
-    reactable(
-      wtp,
-      striped = FALSE,
-      bordered = FALSE,
-      searchable = FALSE,
-      highlight = TRUE,
-      pagination = FALSE,
-      defaultColDef = colDef(
-        align = "center",
-        style = list(
-          background = "white",
-          color = "black"
-        )
-      ),
-      theme = reactableTheme(
-        headerStyle = list(
-          background = "#3C7D22",    
-          color = "white",
-          fontWeight = "600",
-          textAlign = "center",
-          "padding-top" = "8px",
-          "padding-bottom" = "8px"
-        ),
-        tableStyle = list(borderCollapse = "collapse"),
-        inputStyle = list(color = "black"),
-        paginationStyle = list(color = "black"),
-        pageButtonStyle = list(color = "black")
-      )
-    )
-  })
 }
 
 shinyApp(ui, server)
