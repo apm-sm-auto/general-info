@@ -19,7 +19,7 @@ gs4_deauth()
 komparasi <- read_sheet("https://docs.google.com/spreadsheets/d/18X3TP1XVQdDgGq9j0KIqPV0BZRwgBglOcvuCt70hNcM/edit?usp=sharing")
 
 ui <- fluidPage(
-
+  
   
   bulmaHero(
     tags$head(
@@ -148,7 +148,7 @@ ui <- fluidPage(
                           bulmaColumn(class = "column is-12", div(uiOutput("milestone1"))), br(),
                           bulmaColumn(class = "column is-12", div(uiOutput("milestone2"))), br(),
                           bulmaColumn(class = "column is-12", div(uiOutput("milestone3")))
-                          )
+                        )
                     ),
                     div(
                       class = "actions",
@@ -254,12 +254,6 @@ ui <- fluidPage(
                           ), br(),
                           bulmaColumn(class = "column is-12", 
                                       div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
-                                          h4("Pelepah Sawit & Karet - Kebun Sawit ATA", style = "color: #000; margin-bottom: 20px;"),
-                                          uiOutput("biomass_resources4")
-                                      )
-                          ), br(),
-                          bulmaColumn(class = "column is-12", 
-                                      div(style = "background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);",
                                           h4("Planting Wilayah Land Secure AI", style = "color: #000; margin-bottom: 20px;"),
                                           uiOutput("biomass_resources4")
                                       )
@@ -334,7 +328,7 @@ ui <- fluidPage(
                                           h4("Pemenuhan Demand MSW", style = "color: #000; margin-bottom: 20px;"),
                                           uiOutput("supply5"), br(),
                                           uiOutput("supply6"), br(),
-                                          reactableOutput("supply7")
+                                          uiOutput("supply7")
                                       )
                           )
                           
@@ -463,42 +457,42 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-
+  
   observeEvent(input$showModal_milestone, {
     shinyjs::runjs("$('#myModal_milestone').modal('show');")
   })
   observeEvent(input$closeModal_milestone, {
     shinyjs::runjs("$('#myModal_milestone').modal('hide');")
   })
-
+  
   observeEvent(input$showModal_activity, {
     shinyjs::runjs("$('#myModal_activity').modal('show');")
   })
   observeEvent(input$closeModal_activity, {
     shinyjs::runjs("$('#myModal_activity').modal('hide');")
   })
-
+  
   observeEvent(input$showModal_business, {
     shinyjs::runjs("$('#myModal_business').modal('show');")
   })
   observeEvent(input$closeModal_business, {
     shinyjs::runjs("$('#myModal_business').modal('hide');")
   })
-
+  
   observeEvent(input$showModal_material, {
     shinyjs::runjs("$('#myModal_material').modal('show');")
   })
   observeEvent(input$closeModal_material, {
     shinyjs::runjs("$('#myModal_material').modal('hide');")
   })
-
+  
   observeEvent(input$showModal_supply, {
     shinyjs::runjs("$('#myModal_supply').modal('show');")
   })
   observeEvent(input$closeModal_supply, {
     shinyjs::runjs("$('#myModal_supply').modal('hide');")
   })
-
+  
   observeEvent(input$showModal_peta, {
     shinyjs::runjs("$('#myModal_peta').modal('show');")
   })
@@ -512,212 +506,212 @@ server <- function(input, output, session) {
   observeEvent(input$closeModal_production, {
     shinyjs::runjs("$('#myModal_production').modal('hide');")
   })
-
+  
   output$milestone1 <- renderUI({
     tags$img(
-      src = "milestone_dev1.png", 
+      src = "https://lh3.googleusercontent.com/d/1Rhp2PGsz2dO187k0srbwVmTGJMwgOtuu", 
       alt = "milestone1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$milestone2 <- renderUI({
     tags$img(
-      src = "milestone_dev2.png", 
+      src = "https://lh3.googleusercontent.com/d/1PI6J6LDrVNfGWc0nTslsKtlS9Z0AZU4U", 
       alt = "milestone2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$milestone3 <- renderUI({
     tags$img(
-      src = "milestone_dev3.png", 
+      src = "https://lh3.googleusercontent.com/d/1PIHvNTUlupPCdfi_KLg0fAvkUFfjBXoS", 
       alt = "milestone3", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$activity_plan <- renderUI({
     tags$img(
-      src = "activity_plan.png", 
+      src = "https://lh3.googleusercontent.com/d/19bh3lqcSF5o4h2e6ACvXMOBofpBwd57K", 
       alt = "activity_plan", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$business_process <- renderUI({
     tags$img(
-      src = "business_process.png", 
+      src = "https://lh3.googleusercontent.com/d/1xbxT1So8TWgwCnjPMetupYZyizEiRxdS", 
       alt = "business_process", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$biomass_resources1 <- renderUI({
     tags$img(
-      src = "biomass_resources1.png", 
+      src = "https://lh3.googleusercontent.com/d/17HcVOwxbhJh8BiAeTa07SHQKkapgILOt", 
       alt = "biomass_resources1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$biomass_resources2 <- renderUI({
     tags$img(
-      src = "biomass_resources2.png", 
+      src = "https://lh3.googleusercontent.com/d/1bIqXNvn_p4Kl7qOtWP9R4r6xvkiioBn_", 
       alt = "biomass_resources2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$biomass_resources3 <- renderUI({
     tags$img(
-      src = "biomass_resources3.png", 
+      src = "https://lh3.googleusercontent.com/d/1GDYfXyoAsLku0OXYUTH7k28JK2n7WaZj", 
       alt = "biomass_resources3", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$biomass_resources4 <- renderUI({
     tags$img(
-      src = "biomass_resources4.png", 
+      src = "https://lh3.googleusercontent.com/d/14cqhJRGYNRT-bD1PLFQOtI2KrIzvwpLF", 
       alt = "biomass_resources4", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$biomass_resources5 <- renderUI({
     tags$img(
-      src = "biomass_resources5.png", 
+      src = "https://lh3.googleusercontent.com/d/1iRxpL1F5cxxNzhOhP0HFLAn0ZuK0BHFI", 
       alt = "biomass_resources5", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$biomass_resources6 <- renderUI({
     tags$img(
-      src = "biomass_resources6.png", 
+      src = "https://lh3.googleusercontent.com/d/1quLoMifLU8tOki_3jEdNHqNbKr13yifO", 
       alt = "biomass_resources6", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply1 <- renderUI({
     tags$img(
-      src = "sd1.png", 
+      src = "https://lh3.googleusercontent.com/d/1Z9Q_w7wnxh-KFmRYoZajTEl9BMo1MNVv=w1000", 
       alt = "sd1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply2 <- renderUI({
     tags$img(
-      src = "sd2.png", 
+      src = "https://lh3.googleusercontent.com/d/19e6Ar3zgrXjwibXb2_EdrER4rpcuqklW=w1000", 
       alt = "sd2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply3 <- renderUI({
     tags$img(
-      src = "sd3.png", 
+      src = "https://lh3.googleusercontent.com/d/1mUhEGuXOTLgn0rFgmo6es2Sg_VOdagnv=w1000", 
       alt = "sd3", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply4 <- renderUI({
     tags$img(
-      src = "sd4.png", 
+      src = "https://lh3.googleusercontent.com/d/1FD51h7-lG16Dk51m1BoyxuRVuRxZTkna=w1000", 
       alt = "sd4", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply5 <- renderUI({
     tags$img(
-      src = "sd5.png", 
+      src = "https://lh3.googleusercontent.com/d/1uJATwlhT54RNkNvv9FcKBShMS_v7cITZ=w1000", 
       alt = "sd5", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply6 <- renderUI({
     tags$img(
-      src = "sd6.png", 
+      src = "https://lh3.googleusercontent.com/d/1dMz9UQxnl1ALS9PK6_DXdem4cJmYbE_X=w1000", 
       alt = "sd6", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$supply7 <- renderUI({
     tags$img(
-      src = "sd7.png", 
+      src = "https://lh3.googleusercontent.com/d/1nZOVLQoMNDsmPHJcYMxbu0JjexxqrfZD=w1000", 
       alt = "sd7", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$peta1 <- renderUI({
     tags$img(
-      src = "peta1.png", 
+      src = "https://lh3.googleusercontent.com/d/1t1BoQfec22_8ABbQPMu1-rY9tBaikQb9", 
       alt = "peta1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$peta2 <- renderUI({
     tags$img(
-      src = "peta2.png", 
+      src = "https://lh3.googleusercontent.com/d/1s-5f-o5rU57FFJrURSvG84wM6Asm-GLt", 
       alt = "peta2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$delivery1 <- renderUI({
     tags$img(
-      src = "delivery1.png", 
+      src = "https://lh3.googleusercontent.com/d/1jkdIkwIcIC7pEJsasY_41FobeRwXDZuO", 
       alt = "delivery1", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$delivery2 <- renderUI({
     tags$img(
-      src = "delivery2.png", 
+      src = "https://lh3.googleusercontent.com/d/1UEKFV3g0lQnvUvQUTdeOAolS7pWRq2pM", 
       alt = "delivery2", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$delivery3 <- renderUI({
     tags$img(
-      src = "delivery3.png", 
+      src = "https://lh3.googleusercontent.com/d/1EjnosEDhQk2D_lbDDQHpJXg52t0RnEXB", 
       alt = "delivery3", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$delivery4 <- renderUI({
     tags$img(
-      src = "delivery4.png", 
+      src = "https://lh3.googleusercontent.com/d/1nHYvLSuvlQJV11XgnKwMboXDM52xN6S4", 
       alt = "delivery4", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$delivery5 <- renderUI({
     tags$img(
-      src = "delivery5.png", 
+      src = "https://lh3.googleusercontent.com/d/1aCZiaFBZlMMIL5Oa927h2ijtw2Oa5SBw", 
       alt = "delivery5", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
   output$delivery7 <- renderUI({
     tags$img(
-      src = "delivery7.png", 
+      src = "https://lh3.googleusercontent.com/d/1LB1Wpbi08eKaWjEr8Ke5Aq8868gA0GK9", 
       alt = "delivery7", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
+      style = "width:100%; height:auto; display:block; object-fit:contain;"
     )
   })
   
