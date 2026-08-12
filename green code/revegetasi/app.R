@@ -13,9 +13,10 @@ library(reactable)
 gs4_deauth()
 
 project_revegetasi <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "List Project RLI Revegetasi")
-pemeliharaan_reklamasi <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi")
-parameter_keberhasilan <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Parameter Keberhasilan")
-
+pemeliharaan_reklamasi_ai <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi AI")
+pemeliharaan_reklamasi_bc <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi BC")
+parameter_keberhasilan_ai <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Parameter Keberhasilan AI")
+parameter_keberhasilan_bc <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Parameter Keberhasilan BC")
 
 ui <- fluidPage(
   
@@ -23,15 +24,33 @@ ui <- fluidPage(
     tags$head(
       tags$style(HTML("
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
         h1 {
           font-weight: bold;
           font-size: 2.5em;
+          animation: fadeInDown 0.8s ease-out;
         }
         p {
           color: black;
@@ -55,18 +74,27 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
+        .display-card .feature-card:nth-child(4) { animation-delay: 0.5s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -90,17 +118,34 @@ ui <- fluidPage(
           margin-top: 10px;
         }
         #showModal_visi_misi, #showModal_bisnis_proses, #showModal_area, #showModal_project {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        #showModal_visi_misi::before, #showModal_bisnis_proses::before,
+        #showModal_area::before, #showModal_project::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
         }
         #showModal_visi_misi:hover, #showModal_bisnis_proses:hover, #showModal_area:hover, #showModal_project:hover {
           background-color: #F7F7F7;
           color: #444F3F;
+          transform: translateY(-2px);
+        }
+        #showModal_visi_misi:hover::before, #showModal_bisnis_proses:hover::before,
+        #showModal_area:hover::before, #showModal_project:hover::before {
+          left: 130%;
         }
         .column.is-8 {
           flex: 0 0 66%;
@@ -115,6 +160,30 @@ ui <- fluidPage(
         }
         .reactable {
           background-color: white !important;
+        }
+        .ui.modal {
+          animation: modalPopIn 0.35s ease-out;
+        }
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
+          text-align: center;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
         }
       "))
     ),
@@ -148,7 +217,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_visi_misi", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_visi_misi", "Close")
                     )
                   )
                 )
@@ -173,39 +242,37 @@ ui <- fluidPage(
                           bulmaColumn(class = "column is-12", div(uiOutput("scope_of_work"))),
                           br(),
                           bulmaColumn(
-                            bulmaColumn(class = "column is-12", h2("Proses Reklamasi Tambang", style = "color: #000000; margin-bottom: 10px;"),div(class = "box", uiOutput("placeholder_definisi_reklamasi"))),
+                            bulmaColumn(class = "column is-12", h2("Proses Reklamasi Tambang", style = "color: #000000; margin-bottom: 10px;"), div(class = "box", uiOutput("placeholder_definisi_reklamasi"))),
                             br(),
-                            bulmaColumn(class = "column is-12", div(uiOutput("proses_reklamasi"))),
+                            bulmaColumn(class = "column is-12", div(uiOutput("proses_reklamasi")))
                           ),
                           br(),
                           bulmaColumn(class = "column is-12", h2("Proses Penanaman", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("proses_penanaman"))),
                           br(),
-                          bulmaColumn(h2("Kriteria Keberhasilan", style = "color: #000000; margin-bottom: 20px;"), 
+                          bulmaColumn(h2("Kriteria Keberhasilan", style = "color: #000000; margin-bottom: 20px;"),
                                       bulmaColumn(class = "horizontal",
                                                   bulmaColumn(div(uiOutput("keberhasilan_1"))),
                                                   bulmaColumn(div(uiOutput("keberhasilan_2")))
-                                                  )
+                                      )
                           ),
                           br(),
-                          bulmaColumn(h2("Ketentuan", style = "color: #000000; margin-bottom: 20px;"), 
+                          bulmaColumn(h2("Ketentuan", style = "color: #000000; margin-bottom: 20px;"),
                                       bulmaColumn(class = "horizontal",
-                                                  bulmaColumn(div(uiOutput("penanaman_crops"))),
-                                                  bulmaColumn(div(uiOutput("penanaman_pohon")))
+                                                  bulmaColumn(div(uiOutput("penanaman_crops_pohon")))
                                       )
                           )
-                          
                         )
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_bisnis_proses", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_bisnis_proses", "Close")
                     )
                   )
                 )
             )
         ),
         div(class = "feature-card",
-            img(src = "https://img.lovepik.com/bg/20240128/an-aerial-view-of-an-office-building-near-the-woods_3122489_wh860.jpg"),
+            img(src = "https://lh3.googleusercontent.com/d/1C9KYxw20askwwES4oYVZo68lGzpRITsr"),
             div(class = "content",
                 h3("Area"),
                 semanticPage(
@@ -220,16 +287,18 @@ ui <- fluidPage(
                     div(class = "content",
                         br(),
                         bulmaColumns(
-                          bulmaColumn(class = "column is-12", h2("Traffic & Area Parkir Office RLI", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("area_office"))), br(),
-                          bulmaColumn(class = "column is-12", h2("Lokasi Project", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("lokasi_project"))), br(),
-                          bulmaColumn(class = "column is-12", h2("Area Jamrek", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("area_jamrek"))), br(), br(),
+                          bulmaColumn(class = "column is-12", h2("Traffic & Area Parkir Office RLI", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("area_office"))),
+                          br(),
+                          bulmaColumn(class = "column is-12", h2("Lokasi Project", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("lokasi_project1"), br(), uiOutput("lokasi_project2"), h3("2026", style = "text-align: center; margin-top: 10px;"))),
+                          br(),
+                          bulmaColumn(class = "column is-12", h2("Area Jamrek", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("area_jamrek"))),
+                          br(),
                           bulmaColumn(class = "column is-12", h2("Pos Pelayanan Gawat Darurat (PPGD)", style = "color: #000000; margin-bottom: 20px;"), div(uiOutput("ppgd")))
-                          
                         )
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_area", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_area", "Close")
                     )
                   )
                 )
@@ -251,26 +320,42 @@ ui <- fluidPage(
                     div(class = "content",
                         br(),
                         bulmaColumns(
-                          bulmaColumn(class = "column is-12", h2("Project RLI Revegetasi", style = "color: #000000; margin-bottom: 10px;"), div(reactableOutput("table_project_revegetasi"))), br(),
-                          bulmaColumn(h2("Kegiatan Pemeliharaan Tanaman Area Reklamasi", style = "color: #000000; margin-bottom: 0px;"), 
+                          bulmaColumn(class = "column is-12", h2("Project RLI Revegetasi", style = "color: #000000; margin-bottom: 10px;"), div(reactableOutput("table_project_revegetasi"))),
+                          br(),
+                          bulmaColumn(h2("Kegiatan Pemeliharaan Tanaman Area Reklamasi AI", style = "color: #000000; margin-bottom: 0px;"),
                                       bulmaColumn(
-                                                  bulmaColumn(div(reactableOutput("table_pemeliharaan_reklamasi"))), br(),
-                                                  bulmaColumn(div(uiOutput("aktivitas_pemeliharaan")))
+                                        bulmaColumn(div(reactableOutput("table_pemeliharaan_reklamasi_ai"))),
+                                        br()
                                       )
-                          ), br(), br(),
-                          bulmaColumn(h2("Kriteria Keberhasilan Tanaman Area Reklamasi", style = "color: #000000; margin-bottom: 0px;"), 
+                          ),
+                          br(),
+                          bulmaColumn(h2("Kegiatan Pemeliharaan Tanaman Area Reklamasi BC", style = "color: #000000; margin-bottom: 0px;"),
                                       bulmaColumn(
-                                                  bulmaColumn(div(reactableOutput("table_parameter_keberhasilan"))), br(),
-                                                  bulmaColumn(div(uiOutput("img_keberhasilan")))
+                                        bulmaColumn(div(reactableOutput("table_pemeliharaan_reklamasi_bc"))),
+                                        br(),
+                                        bulmaColumn(div(uiOutput("aktivitas_pemeliharaan")))
+                                      )
+                          ),
+                          br(),
+                          bulmaColumn(h2("Kriteria Keberhasilan Tanaman Area Reklamasi AI", style = "color: #000000; margin-bottom: 0px;"),
+                                      bulmaColumn(
+                                        bulmaColumn(div(reactableOutput("table_parameter_keberhasilan_ai"))),
+                                        br()
+                                      )
+                          ),
+                          br(),
+                          bulmaColumn(h2("Kriteria Keberhasilan Tanaman Area Reklamasi BC", style = "color: #000000; margin-bottom: 0px;"),
+                                      bulmaColumn(
+                                        bulmaColumn(div(reactableOutput("table_parameter_keberhasilan_bc"))),
+                                        br(),
+                                        bulmaColumn(div(uiOutput("img_keberhasilan")))
                                       )
                           )
-                          
-  
                         )
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_project", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_project", "Close")
                     )
                   )
                 )
@@ -281,27 +366,27 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-
+  
   observeEvent(input$showModal_visi_misi, {
-    shinyjs::runjs("$('#myModal_visi_misi').modal('show');")
+    shinyjs::runjs("$('#myModal_visi_misi').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_visi_misi, {
     shinyjs::runjs("$('#myModal_visi_misi').modal('hide');")
   })
   observeEvent(input$showModal_bisnis_proses, {
-    shinyjs::runjs("$('#myModal_bisnis_proses').modal('show');")
+    shinyjs::runjs("$('#myModal_bisnis_proses').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_bisnis_proses, {
     shinyjs::runjs("$('#myModal_bisnis_proses').modal('hide');")
   })
   observeEvent(input$showModal_area, {
-    shinyjs::runjs("$('#myModal_area').modal('show');")
+    shinyjs::runjs("$('#myModal_area').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_area, {
     shinyjs::runjs("$('#myModal_area').modal('hide');")
   })
   observeEvent(input$showModal_project, {
-    shinyjs::runjs("$('#myModal_project').modal('show');")
+    shinyjs::runjs("$('#myModal_project').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_project, {
     shinyjs::runjs("$('#myModal_project').modal('hide');")
@@ -310,24 +395,24 @@ server <- function(input, output, session) {
   # Card 1: Visi Misi
   #slide 2
   output$placeholder_intro <- renderUI({
-    HTML("<p>PT Rehabilitasi Lingkungan Indonesia merupakan salah satu bisnis unit di Adaro Land yang mempunyai ijin IUJP Nomor 60/1/IUJP/PMDN/2022, bergerak di bidang jasa kehutanan yang mendukung kegiatan reklamasi tambang yang merupakan kewajiban dari Perusahaan pemegang Izin Usaha Pertambangan (IUP). Untuk mewujudkan hal tersebut RLI memiliki visi dan misi sebagai berikut:
+    HTML("<p>PT Rehabilitasi Lingkungan Indonesia merupakan salah satu bisnis unit di Adaro Land yang mempunyai izin IUJP Nomor 60/1/IUJP/PMDN/2022, bergerak di bidang jasa kehutanan yang mendukung kegiatan reklamasi tambang yang merupakan kewajiban dari Perusahaan pemegang Izin Usaha Pertambangan (IUP). Untuk mewujudkan hal tersebut RLI memiliki visi dan misi sebagai berikut:
 </p>")
   })
   
   output$placeholder_visi <- renderUI({
-    HTML("<h3>Visi</h3><p>Menjadi perusahaan strategis yang mendorong pertumbuhan dan pengembangan bisnis berkelanjutan Adaro Energy Indonesia Group di bidang jasa reklamasi area pertambangan, serta aktivitas penunjang pertambangan lainnya</p>")
+    HTML("<h3>Visi</h3><p>Menjadi perusahaan strategis yang mendorong pertumbuhan dan pengembangan bisnis berkelanjutan Adaro Andalan Indonesia Group di bidang jasa reklamasi area pertambangan, serta aktivitas penunjang pertambangan lainnya.</p>")
   })
   
   output$placeholder_misi <- renderUI({
-    HTML("<h3>Misi</h3><p>Memenuhi kewajiban aktivitas reklamasi area pertambangan yang sesuai dengan peraturan perundang-undangan yang berlaku dan memberikan nilai tambah bagi Adaro Energy Indonesia Group.</p>")
+    HTML("<h3>Misi</h3><p>Memenuhi kewajiban aktivitas reklamasi area pertambangan yang sesuai dengan peraturan perundang-undangan yang berlaku dan memberikan nilai tambah bagi Adaro Andalan Indonesia Group.</p>")
   })
   
   #Card 2: Bisnis Proses
   #slide 2
   output$scope_of_work <- renderUI({
     tags$img(
-      src = "scope_of_work.png", 
-      alt = "scope", 
+      src = "https://lh3.googleusercontent.com/d/1m83-JbW8huzDCmgaW81CHoPwTP9M01UJ",
+      alt = "scope",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -340,8 +425,8 @@ server <- function(input, output, session) {
   
   output$proses_reklamasi <- renderUI({
     tags$img(
-      src = "proses_reklamasi.png", 
-      alt = "proses_reklamasi", 
+      src = "https://lh3.googleusercontent.com/d/1EfoF5H-yle1ekEak7px0DWu_GCaqgx07",
+      alt = "proses_reklamasi",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -349,8 +434,8 @@ server <- function(input, output, session) {
   #slide 7
   output$proses_penanaman <- renderUI({
     tags$img(
-      src = "proses_penanaman.png", 
-      alt = "proses_penanaman", 
+      src = "https://lh3.googleusercontent.com/d/1U985YGOHQDdj32wEIuOaBOAfDI7-mF6J",
+      alt = "proses_penanaman",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -358,33 +443,25 @@ server <- function(input, output, session) {
   #slide 8
   output$keberhasilan_1 <- renderUI({
     tags$img(
-      src = "keberhasilan_1.png", 
-      alt = "keberhasilan_1", 
+      src = "https://lh3.googleusercontent.com/d/1zO4ZwX8CnDAyca3TzJ179KUlTvID2fml",
+      alt = "keberhasilan_1",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
   
   output$keberhasilan_2 <- renderUI({
     tags$img(
-      src = "keberhasilan_2.png", 
-      alt = "keberhasilan_2", 
+      src = "keberhasilan_2.png",
+      alt = "keberhasilan_2",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
   
   #slide 9
-  output$penanaman_crops <- renderUI({
+  output$penanaman_crops_pohon <- renderUI({
     tags$img(
-      src = "penanaman_crops.png", 
-      alt = "penanaman_crops", 
-      style = "width:100%; height:100%; display:block; object-fit:cover;"
-    )
-  })
-  
-  output$penanaman_pohon <- renderUI({
-    tags$img(
-      src = "penanaman_pohon.png", 
-      alt = "penanaman_pohon", 
+      src = "https://lh3.googleusercontent.com/d/1SgHvDG59Fz11VpmEUQq3Blf7FbctUyrg",
+      alt = "penanaman_crops_pohon",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -393,17 +470,25 @@ server <- function(input, output, session) {
   #slide 4
   output$area_office <- renderUI({
     tags$img(
-      src = "area_office.png", 
-      alt = "area_office", 
+      src = "https://lh3.googleusercontent.com/d/1r0KwyjYklC7xB0cHlUU8Kbybj0uaccxP",
+      alt = "area_office",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
   
   #slide 12
-  output$lokasi_project <- renderUI({
+  output$lokasi_project1 <- renderUI({
     tags$img(
-      src = "lokasi_project.png", 
-      alt = "lokasi_project", 
+      src = "https://lh3.googleusercontent.com/d/1wsMZr2wUzzyBx02g6udQv0dNZaR2Qrq7",
+      alt = "lokasi_project1",
+      style = "width:100%; height:100%; display:block; object-fit:cover;"
+    )
+  })
+  
+  output$lokasi_project2 <- renderUI({
+    tags$img(
+      src = "https://lh3.googleusercontent.com/d/1Z-zEorHsHKRIBRJnglg8-GYF7W3_ZP67",
+      alt = "lokasi_project2",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -411,8 +496,8 @@ server <- function(input, output, session) {
   #slide 13
   output$area_jamrek <- renderUI({
     tags$img(
-      src = "area_jamrek.png", 
-      alt = "area_jamrek", 
+      src = "https://lh3.googleusercontent.com/d/1kFSYDE36SwvcQg7eHaftRAg9Zf9FAZ6Y",
+      alt = "area_jamrek",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -420,8 +505,8 @@ server <- function(input, output, session) {
   #slide 14
   output$ppgd <- renderUI({
     tags$img(
-      src = "ppgd.png", 
-      alt = "ppgd", 
+      src = "https://lh3.googleusercontent.com/d/1nVx05ce34xJ9enFuCF2xqz-zAiUG8UhU",
+      alt = "ppgd",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
@@ -436,7 +521,7 @@ server <- function(input, output, session) {
       searchable = TRUE,
       highlight = TRUE,
       pagination = TRUE,
-      defaultPageSize = 5,  
+      defaultPageSize = 5,
       defaultColDef = colDef(
         align = "center",
         style = list(
@@ -446,7 +531,7 @@ server <- function(input, output, session) {
       ),
       theme = reactableTheme(
         headerStyle = list(
-          background = "#3C7D22",    
+          background = "#3C7D22",
           color = "white",
           fontWeight = "600",
           textAlign = "center",
@@ -462,9 +547,9 @@ server <- function(input, output, session) {
   })
   
   #slide 10
-  output$table_pemeliharaan_reklamasi <- renderReactable({
+  output$table_pemeliharaan_reklamasi_ai <- renderReactable({
     reactable(
-      pemeliharaan_reklamasi,
+      pemeliharaan_reklamasi_ai,
       striped = FALSE,
       bordered = FALSE,
       searchable = TRUE,
@@ -479,7 +564,39 @@ server <- function(input, output, session) {
       ),
       theme = reactableTheme(
         headerStyle = list(
-          background = "#3C7D22",    
+          background = "#3C7D22",
+          color = "white",
+          fontWeight = "600",
+          textAlign = "center",
+          "padding-top" = "8px",
+          "padding-bottom" = "8px"
+        ),
+        tableStyle = list(borderCollapse = "collapse"),
+        inputStyle = list(color = "black"),
+        paginationStyle = list(color = "black"),
+        pageButtonStyle = list(color = "black")
+      )
+    )
+  })
+  
+  output$table_pemeliharaan_reklamasi_bc <- renderReactable({
+    reactable(
+      pemeliharaan_reklamasi_bc,
+      striped = FALSE,
+      bordered = FALSE,
+      searchable = TRUE,
+      highlight = TRUE,
+      pagination = FALSE,
+      defaultColDef = colDef(
+        align = "center",
+        style = list(
+          background = "white",
+          color = "black"
+        )
+      ),
+      theme = reactableTheme(
+        headerStyle = list(
+          background = "#3C7D22",
           color = "white",
           fontWeight = "600",
           textAlign = "center",
@@ -496,16 +613,16 @@ server <- function(input, output, session) {
   
   output$aktivitas_pemeliharaan <- renderUI({
     tags$img(
-      src = "aktivitas_pemeliharaan.png", 
-      alt = "aktivitas_pemeliharaan", 
+      src = "https://lh3.googleusercontent.com/d/1Io8m2nlbsL2iM33IK9WQ9l5W83sYw-8U",
+      alt = "aktivitas_pemeliharaan_ai&bc",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
   
-  #slide 11
-  output$table_parameter_keberhasilan <- renderReactable({
+  #slide 11 - split into AI & BC
+  output$table_parameter_keberhasilan_ai <- renderReactable({
     reactable(
-      parameter_keberhasilan,
+      parameter_keberhasilan_ai,
       striped = FALSE,
       bordered = FALSE,
       searchable = TRUE,
@@ -520,7 +637,39 @@ server <- function(input, output, session) {
       ),
       theme = reactableTheme(
         headerStyle = list(
-          background = "#3C7D22",    
+          background = "#3C7D22",
+          color = "white",
+          fontWeight = "600",
+          textAlign = "center",
+          "padding-top" = "8px",
+          "padding-bottom" = "8px"
+        ),
+        tableStyle = list(borderCollapse = "collapse"),
+        inputStyle = list(color = "black"),
+        paginationStyle = list(color = "black"),
+        pageButtonStyle = list(color = "black")
+      )
+    )
+  })
+  
+  output$table_parameter_keberhasilan_bc <- renderReactable({
+    reactable(
+      parameter_keberhasilan_bc,
+      striped = FALSE,
+      bordered = FALSE,
+      searchable = TRUE,
+      highlight = TRUE,
+      pagination = FALSE,
+      defaultColDef = colDef(
+        align = "center",
+        style = list(
+          background = "white",
+          color = "black"
+        )
+      ),
+      theme = reactableTheme(
+        headerStyle = list(
+          background = "#3C7D22",
           color = "white",
           fontWeight = "600",
           textAlign = "center",
@@ -537,13 +686,11 @@ server <- function(input, output, session) {
   
   output$img_keberhasilan <- renderUI({
     tags$img(
-      src = "img_keberhasilan.png", 
-      alt = "img_keberhasilan", 
+      src = "https://lh3.googleusercontent.com/d/1_DlFxrVoJmHgQXaOuqAQykNjY9iL6L6V",
+      alt = "img_keberhasilan_ai&bc",
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
   })
-
-  
   
 }
 
