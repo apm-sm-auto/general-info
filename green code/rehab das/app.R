@@ -29,7 +29,13 @@ detail_vendor_data    <- read_sheet(SHEET_URL, sheet = "Detail Vendor")
 # resulting category list is also needed to build the UI's filter dropdown.
 GROUP_COL <- "Kategori Rehab DAS"
 
-area_num_cols <- c("Luas RKP (Ha)", "Area Terkendala (Ha)", "Luas Efektif (Ha)", "Sisa Belum Serah Terima")
+# Only these 5 columns get aggregated into the TOTAL row. Everything else
+# (e.g. "Tahun Tanam") is left NA in the TOTAL row instead of being summed,
+# since summing a year column produces a meaningless number.
+area_num_cols <- c(
+  "Luas RKP (Ha)", "Area Terkendala (Ha)", "Luas Efektif (Ha)",
+  "Sudah Serah Terima", "Sisa Belum Serah Terima"
+)
 
 area_detail_data <- area_detail_data %>%
   mutate(across(all_of(area_num_cols), ~ as.numeric(as.character(.))))
@@ -47,10 +53,20 @@ area_with_totals <- area_detail_data %>%
   group_by(.data[[GROUP_COL]]) %>%
   group_modify(~ {
     dat <- .x
-    total_row <- as_tibble(lapply(dat, function(col) if (is.numeric(col)) sum(col, na.rm = TRUE) else NA))
+    
+    # Build the TOTAL row: only area_num_cols get summed, every other
+    # column (Tahun Tanam, Kecamatan, Petak, ...) stays NA/blank.
+    total_row <- as_tibble(setNames(
+      lapply(names(dat), function(nm) {
+        if (nm %in% area_num_cols) sum(dat[[nm]], na.rm = TRUE) else NA
+      }),
+      names(dat)
+    ))
+    
     total_row[[GROUP_COL]] <- unique(dat[[GROUP_COL]])
     if (GROUP_COL != "Blok") total_row$Blok <- "TOTAL"
     total_row$is_total <- TRUE
+    
     bind_rows(dat %>% mutate(is_total = FALSE), total_row)
   }) %>%
   ungroup()
@@ -146,7 +162,7 @@ feature_card <- function(modal_id, title, img_src, modal_content) {
               div(class = "content", br(), modal_content),
               div(
                 class = "actions",
-                div(class = "ui button", id = paste0("closeModal_", modal_id), "Close", style = "float: right;")
+                div(class = "ui button", id = paste0("closeModal_", modal_id), "Close")
               )
             )
           )
@@ -166,16 +182,48 @@ ui <- fluidPage(
   bulmaHero(
     tags$head(
       tags$style(HTML("
+        html {
+          /* Stops Chrome from auto-dark-theming native form controls
+             (select/option lists) when the OS is set to a dark theme --
+             without this, dropdown list text can render white-on-white
+             even though our own CSS says black-on-white. */
+          color-scheme: light;
+        }
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
-        h1 { font-weight: bold; font-size: 2.5em; }
-        p  { color: black; }
-        h3 { color: black; }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+          font-weight: bold;
+          font-size: 2.5em;
+          animation: fadeInDown 0.8s ease-out;
+        }
+        p {
+          color: black;
+        }
+        h3 {
+          color: black;
+        }
         .display-card {
           display: flex;
           gap: 25px;
@@ -192,18 +240,27 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
+        .display-card .feature-card:nth-child(4) { animation-delay: 0.5s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -227,58 +284,132 @@ ui <- fluidPage(
           margin-top: 10px;
         }
         #showModal_project_category, #showModal_area_detail, #showModal_summary_resources, #showModal_detail_vendor {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
         }
-        #showModal_project_category:hover, #showModal_area_detail:hover, #showModal_summary_resources:hover, #showModal_detail_vendor:hover {
+        #showModal_project_category::before, #showModal_area_detail::before,
+        #showModal_summary_resources::before, #showModal_detail_vendor::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
+        }
+        #showModal_project_category:hover, #showModal_area_detail:hover,
+        #showModal_summary_resources:hover, #showModal_detail_vendor:hover {
           background-color: #F7F7F7;
           color: #444F3F;
+          transform: translateY(-2px);
         }
-        .column.is-8 { flex: 0 0 66%; max-width: 66%; }
-        .column.is-4 { flex: 0 0 34%; max-width: 34%; }
-        .horizontal { display: flex; }
-        .reactable { background-color: white !important; }
-        /* Safety net: reactable body cells always render black text,
-           regardless of whether a colDef's style() function remembered to
-           set `color` explicitly. Without this, cells that omit `color`
-           silently inherit body's near-white (#F7F7F7) text color and
-           become nearly invisible on the white table background. Scoped
-           to .rt-td (body cells) only, so header text stays white. */
+        #showModal_project_category:hover::before, #showModal_area_detail:hover::before,
+        #showModal_summary_resources:hover::before, #showModal_detail_vendor:hover::before {
+          left: 130%;
+        }
+        .column.is-8 {
+          flex: 0 0 66%;
+          max-width: 66%;
+        }
+        .column.is-4 {
+          flex: 0 0 34%;
+          max-width: 34%;
+        }
+        .horizontal{
+          display: flex;
+        }
+        .reactable {
+          background-color: white !important;
+        }
+      
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
+          text-align: center;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
+        }
+
+        /* Kept from the original Discover More Activities styling: these
+           fix real white-on-white text bugs on this app's reactable +
+           selectize inputs, so they're preserved rather than dropped. */
         .reactable .rt-td { color: black !important; }
-        /* Fix Shiny selectInput/textInput text rendering white-on-white
-           (inherited from body's white color) inside the Area Detail
-           filter bar. Wildcard + higher specificity to beat Shiny's
-           bundled Selectize theme CSS, which otherwise wins the cascade
-           tie against a plain .option rule. */
         .selectize-control.single .selectize-input,
         .selectize-control.single .selectize-input input,
+        .selectize-dropdown,
         .selectize-dropdown.single,
+        .selectize-dropdown-content,
         .selectize-dropdown.single .selectize-dropdown-content,
         select, .form-control {
           color: black !important;
           background-color: white !important;
+          color-scheme: light;
         }
-        .selectize-dropdown.single .selectize-dropdown-content .option,
-        .selectize-dropdown.single .selectize-dropdown-content .option * {
+        select option {
           color: black !important;
           background-color: white !important;
         }
-        .selectize-dropdown.single .selectize-dropdown-content .option.active {
+        /* Broadened: don't require the '.single' class on the dropdown
+           wrapper -- some selectize.js versions omit it, which meant this
+           rule was silently never matching and the option list rendered
+           with no visible text at all. */
+        .selectize-dropdown .option,
+        .selectize-dropdown .option *,
+        .selectize-dropdown-content .option,
+        .selectize-dropdown-content .option * {
+          color: black !important;
+          background-color: white !important;
+        }
+        .selectize-dropdown .option.active,
+        .selectize-dropdown-content .option.active {
           background-color: #f0f0f0 !important;
         }
         .selectize-control.single .selectize-input .item,
         .selectize-control.single .selectize-input .item * {
           color: black !important;
         }
+
+        /* Fomantic-UI dropdown (used for the Area Detail kategori filter,
+           via shiny.semantic::dropdown_input) -- forces black-on-white
+           regardless of theme, since this widget replaced the native
+           <select> that kept rendering with invisible option text. */
+        #area_kategori_filter.ui.dropdown,
+        #area_kategori_filter.ui.dropdown .text,
+        #area_kategori_filter.ui.dropdown .menu,
+        #area_kategori_filter.ui.dropdown .menu > .item {
+          color: black !important;
+          background-color: white !important;
+        }
+        #area_kategori_filter.ui.dropdown .menu > .item:hover,
+        #area_kategori_filter.ui.dropdown .menu > .item.selected {
+          background-color: #f0f0f0 !important;
+          color: black !important;
+        }
       "))
     ),
     br(),
-    h1("Discover More Activities"),
+    h1("Rehab DAS General Info"),
     br(),
     br(),
     
@@ -296,6 +427,16 @@ ui <- fluidPage(
                         div(class = "box",
                             div(class = "horizontal",
                                 style = "gap: 10px; justify-content: flex-end; margin-bottom: 12px; flex-wrap: wrap;",
+                                div(
+                                  style = "width: 260px; text-align: left;",
+                                  shiny.semantic::dropdown_input(
+                                    "area_kategori_filter",
+                                    choices = c("All Kategori Rehab DAS", kategori_choices),
+                                    choices_value = c("", kategori_choices),
+                                    default_text = "All Kategori Rehab DAS",
+                                    value = ""
+                                  )
+                                ),
                                 textInput(
                                   "area_search", label = NULL,
                                   placeholder = "Search...", width = "220px"
@@ -328,7 +469,7 @@ server <- function(input, output, session) {
   # Wire up show/hide for every modal in one loop instead of 4 repeated pairs.
   lapply(MODAL_IDS, function(id) {
     observeEvent(input[[paste0("showModal_", id)]], {
-      shinyjs::runjs(sprintf("$('#myModal_%s').modal('show');", id))
+      shinyjs::runjs(sprintf("$('#myModal_%s').modal({transition: 'scale', duration: 300}).modal('show');", id))
     })
     observeEvent(input[[paste0("closeModal_", id)]], {
       shinyjs::runjs(sprintf("$('#myModal_%s').modal('hide');", id))
@@ -400,6 +541,7 @@ server <- function(input, output, session) {
         `Luas RKP (Ha)` = colDef(format = colFormat(digits = 2)),
         `Area Terkendala (Ha)` = colDef(format = colFormat(digits = 2)),
         `Luas Efektif (Ha)` = colDef(format = colFormat(digits = 2)),
+        `Sudah Serah Terima` = colDef(format = colFormat(digits = 2)),
         `Sisa Belum Serah Terima` = colDef(format = colFormat(digits = 2)),
         User = colDef(show = FALSE),
         is_total = colDef(show = FALSE)
