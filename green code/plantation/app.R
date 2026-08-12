@@ -83,15 +83,33 @@ ui <- fluidPage(
     tags$head(
       tags$style(HTML("
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
         h1 {
           font-weight: bold;
           font-size: 2.5em;
+          animation: fadeInDown 0.8s ease-out;
         }
         p {
           color: black;
@@ -115,18 +133,26 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -150,17 +176,32 @@ ui <- fluidPage(
           margin-top: 10px;
         }
         #showModal_kebun_tjg, #showModal_kebun_halong, #showModal_asset {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        #showModal_kebun_tjg::before, #showModal_kebun_halong::before, #showModal_asset::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
         }
         #showModal_kebun_tjg:hover, #showModal_kebun_halong:hover, #showModal_asset:hover {
           background-color: #F7F7F7;
           color: #444F3F;
+          transform: translateY(-2px);
+        }
+        #showModal_kebun_tjg:hover::before, #showModal_kebun_halong:hover::before, #showModal_asset:hover::before {
+          left: 130%;
         }
         .column.is-8 {
           flex: 0 0 66%;
@@ -176,6 +217,28 @@ ui <- fluidPage(
         }
         .reactable {
           background-color: white !important;
+        }
+
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
+          text-align: center;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
         }
       "))
     ),
@@ -242,7 +305,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_kebun_tjg", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_kebun_tjg", "Close")
                     )
                   )
                 )
@@ -301,7 +364,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_kebun_halong", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_kebun_halong", "Close")
                     )
                   )
                 )
@@ -354,7 +417,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_asset", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_asset", "Close")
                     )
                   )
                 )
@@ -367,21 +430,21 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   
   observeEvent(input$showModal_kebun_tjg, {
-    shinyjs::runjs("$('#myModal_kebun_tjg').modal('show');")
+    shinyjs::runjs("$('#myModal_kebun_tjg').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_kebun_tjg, {
     shinyjs::runjs("$('#myModal_kebun_tjg').modal('hide');")
   })
   
   observeEvent(input$showModal_kebun_halong, {
-    shinyjs::runjs("$('#myModal_kebun_halong').modal('show');")
+    shinyjs::runjs("$('#myModal_kebun_halong').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_kebun_halong, {
     shinyjs::runjs("$('#myModal_kebun_halong').modal('hide');")
   })
   
   observeEvent(input$showModal_asset, {
-    shinyjs::runjs("$('#myModal_asset').modal('show');")
+    shinyjs::runjs("$('#myModal_asset').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_asset, {
     shinyjs::runjs("$('#myModal_asset').modal('hide');")
