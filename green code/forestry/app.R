@@ -11,7 +11,7 @@ library(zoo)
 library(reactable)
 
 gs4_deauth()
-forestry_data <- read_sheet("https://docs.google.com/spreadsheets/d/1_NGu8hnpr4GdeP_-bmFRyxwi3IqjRWfeZXc6ye-sKyQ/edit?usp=sharing")
+forestry_data <- read_sheet("https://docs.google.com/spreadsheets/d/1_NGu8hnpr4GdeP_-bmFRyxwi3IqjRWfeZXc6ye-sKyQ/edit?usp=sharing", sheet = "Asset")
 
 ui <- fluidPage(
   
@@ -19,15 +19,33 @@ ui <- fluidPage(
     tags$head(
       tags$style(HTML("
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
         h1 {
           font-weight: bold;
           font-size: 2.5em;
+          animation: fadeInDown 0.8s ease-out;
         }
         p {
           color: black;
@@ -51,18 +69,27 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
+        .display-card .feature-card:nth-child(4) { animation-delay: 0.5s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -86,17 +113,35 @@ ui <- fluidPage(
           margin-top: 10px;
         }
         #showModal_asset_forestry, #showModal_area, #showModal_business_process, #showModal_mitigasi {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
         }
-        #showModal_asset_forestry:hover, #showModal_area:hover, #showModal_business_process:hover, #showModal_mitigasi:hover {
+        #showModal_asset_forestry::before, #showModal_area::before,
+        #showModal_business_process::before, #showModal_mitigasi::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
+        }
+        #showModal_asset_forestry:hover, #showModal_area:hover,
+        #showModal_business_process:hover, #showModal_mitigasi:hover {
           background-color: #F7F7F7;
           color: #444F3F;
+          transform: translateY(-2px);
+        }
+        #showModal_asset_forestry:hover::before, #showModal_area:hover::before,
+        #showModal_business_process:hover::before, #showModal_mitigasi:hover::before {
+          left: 130%;
         }
         .column.is-8 {
           flex: 0 0 66%;
@@ -112,6 +157,30 @@ ui <- fluidPage(
         .reactable {
           background-color: white !important;
         }
+        .ui.modal {
+          animation: modalPopIn 0.35s ease-out;
+        }
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
+          text-align: center;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
+        }
       "))
     ),
     br(),
@@ -122,7 +191,7 @@ ui <- fluidPage(
     div(class = "display-card",
         # Card 1: Asset Forestry
         div(class = "feature-card",
-            img(src = "https://www.cfr.msstate.edu/img/home/cfr-forestry.jpg"),
+            img(src = "https://images.ctfassets.net/citn2sn5tdjr/6W0JQlTbFenCQJifoXbjM4/9e65ebf2f7cc5bbd828733d2be21c5f7/Inline-SupplyChain-ForestOperations-tabs-_carousel-1262x708.webp?f=center&w=640&q=95&fm=webp"),
             div(class = "content",
                 h3("Asset Forestry"),
                 semanticPage(
@@ -144,7 +213,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_asset_forestry", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_asset_forestry", "Close")
                     )
                   )
                 )
@@ -174,7 +243,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_area", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_area", "Close")
                     )
                   )
                 )
@@ -183,7 +252,7 @@ ui <- fluidPage(
         
         # Card 3: Project Status
         div(class = "feature-card",
-            img(src = "https://www.brightwork.com/wp-content/uploads/people-discuss-about-graphs-and-rates-3184292.jpg"),
+            img(src = "https://lh3.googleusercontent.com/d/1CcI2cfPJ878b2EtLiWfzTziN_BtE46in"),
             div(class = "content",
                 h3("Project Status"),
                 semanticPage(
@@ -204,7 +273,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_business_process", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_business_process", "Close")
                     )
                   )
                 )
@@ -234,7 +303,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_mitigasi", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_mitigasi", "Close")
                     )
                   )
                 )
@@ -247,28 +316,28 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   
   observeEvent(input$showModal_asset_forestry, {
-    shinyjs::runjs("$('#myModal_asset_forestry').modal('show');")
+    shinyjs::runjs("$('#myModal_asset_forestry').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_asset_forestry, {
     shinyjs::runjs("$('#myModal_asset_forestry').modal('hide');")
   })
   
   observeEvent(input$showModal_area, {
-    shinyjs::runjs("$('#myModal_area').modal('show');")
+    shinyjs::runjs("$('#myModal_area').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_area, {
     shinyjs::runjs("$('#myModal_area').modal('hide');")
   })
   
   observeEvent(input$showModal_business_process, {
-    shinyjs::runjs("$('#myModal_business_process').modal('show');")
+    shinyjs::runjs("$('#myModal_business_process').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_business_process, {
     shinyjs::runjs("$('#myModal_business_process').modal('hide');")
   })
   
   observeEvent(input$showModal_mitigasi, {
-    shinyjs::runjs("$('#myModal_mitigasi').modal('show');")
+    shinyjs::runjs("$('#myModal_mitigasi').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_mitigasi, {
     shinyjs::runjs("$('#myModal_mitigasi').modal('hide');")
@@ -343,7 +412,7 @@ server <- function(input, output, session) {
   # Card 2
   output$picture_area <- renderUI({
     tags$img(
-      src = "unit_forestry.png", 
+      src = "https://lh3.googleusercontent.com/d/1uF_e09FupBxh2wzLVo8Zz4_bD8Jj4wDQ", 
       alt = "unit_forestry", 
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
@@ -352,7 +421,7 @@ server <- function(input, output, session) {
   # Card 3
   output$picture_business <- renderUI({
     tags$img(
-      src = "carbon_trade.png", 
+      src = "https://lh3.googleusercontent.com/d/1bWPrXlYxtyZ3d9AnpfflkyAoqK8NvN_A", 
       alt = "carbon_trade", 
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
@@ -361,7 +430,7 @@ server <- function(input, output, session) {
   # Card 4
   output$mitigasi <- renderUI({
     tags$img(
-      src = "mitigasi.png", 
+      src = "https://lh3.googleusercontent.com/d/1xjnY2Ck7XmGxxBzLpCRIjp7pSTnxCifN", 
       alt = "mitigasi", 
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
