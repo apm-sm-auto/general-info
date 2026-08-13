@@ -20,20 +20,37 @@ komparasi <- read_sheet("https://docs.google.com/spreadsheets/d/18X3TP1XVQdDgGq9
 
 ui <- fluidPage(
   
-  
   bulmaHero(
     tags$head(
       tags$style(HTML("
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        
         h1 {
           font-weight: bold;
           font-size: 2.5em;
+          animation: fadeInDown 0.8s ease-out;
         }
         p {
           color: black;
@@ -57,18 +74,30 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
+        .display-card .feature-card:nth-child(4) { animation-delay: 0.5s; }
+        .display-card .feature-card:nth-child(5) { animation-delay: 0.65s; }
+        .display-card .feature-card:nth-child(6) { animation-delay: 0.8s; }
+        .display-card .feature-card:nth-child(7) { animation-delay: 0.95s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -91,18 +120,37 @@ ui <- fluidPage(
           align-self: flex-end;
           margin-top: 10px;
         }
-        #showModal_milestone, #showModal_activity, #showModal_business, #showModal_material, #showModal_supply, #showModal_peta, #showModal_production {
+        #showModal_milestone, #showModal_activity, #showModal_business,
+        #showModal_material, #showModal_supply, #showModal_peta, #showModal_production {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
         }
-        #showModal_milestone:hover, #showModal_activity:hover, #showModal_business:hover, #showModal_material:hover, #showModal_supply:hover, #showModal_peta:hover, #showModal_production:hover {
+        #showModal_milestone::before, #showModal_activity::before, #showModal_business::before,
+        #showModal_material::before, #showModal_supply::before, #showModal_peta::before, #showModal_production::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
+        }
+        #showModal_milestone:hover, #showModal_activity:hover, #showModal_business:hover,
+        #showModal_material:hover, #showModal_supply:hover, #showModal_peta:hover, #showModal_production:hover {
           background-color: #F7F7F7;
           color: #444F3F;
+          transform: translateY(-2px);
+        }
+        #showModal_milestone:hover::before, #showModal_activity:hover::before, #showModal_business:hover::before,
+        #showModal_material:hover::before, #showModal_supply:hover::before, #showModal_peta:hover::before, #showModal_production:hover::before {
+          left: 130%;
         }
         .column.is-8 {
           flex: 0 0 66%;
@@ -114,10 +162,33 @@ ui <- fluidPage(
         }
         .horizontal{
           display: flex;
-          justify-content: space-between;
         }
         .reactable {
           background-color: white !important;
+        }
+        .ui.modal {
+          animation: modalPopIn 0.35s ease-out;
+        }
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
+          text-align: center;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
         }
       "))
     ),
@@ -152,7 +223,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_milestone", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_milestone", "Close")
                     )
                   )
                 )
@@ -181,7 +252,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_activity", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_activity", "Close")
                     )
                   )
                 )
@@ -210,7 +281,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_business", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_business", "Close")
                     )
                   )
                 )
@@ -275,7 +346,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_material", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_material", "Close")
                     )
                   )
                 )
@@ -336,7 +407,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_supply", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_supply", "Close")
                     )
                   )
                 )
@@ -376,7 +447,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_peta", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_peta", "Close")
                     )
                   )
                 )
@@ -446,7 +517,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_production", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_production", "Close")
                     )
                   )
                 )
@@ -459,49 +530,49 @@ ui <- fluidPage(
 server <- function(input, output, session) {
   
   observeEvent(input$showModal_milestone, {
-    shinyjs::runjs("$('#myModal_milestone').modal('show');")
+    shinyjs::runjs("$('#myModal_milestone').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_milestone, {
     shinyjs::runjs("$('#myModal_milestone').modal('hide');")
   })
   
   observeEvent(input$showModal_activity, {
-    shinyjs::runjs("$('#myModal_activity').modal('show');")
+    shinyjs::runjs("$('#myModal_activity').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_activity, {
     shinyjs::runjs("$('#myModal_activity').modal('hide');")
   })
   
   observeEvent(input$showModal_business, {
-    shinyjs::runjs("$('#myModal_business').modal('show');")
+    shinyjs::runjs("$('#myModal_business').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_business, {
     shinyjs::runjs("$('#myModal_business').modal('hide');")
   })
   
   observeEvent(input$showModal_material, {
-    shinyjs::runjs("$('#myModal_material').modal('show');")
+    shinyjs::runjs("$('#myModal_material').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_material, {
     shinyjs::runjs("$('#myModal_material').modal('hide');")
   })
   
   observeEvent(input$showModal_supply, {
-    shinyjs::runjs("$('#myModal_supply').modal('show');")
+    shinyjs::runjs("$('#myModal_supply').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_supply, {
     shinyjs::runjs("$('#myModal_supply').modal('hide');")
   })
   
   observeEvent(input$showModal_peta, {
-    shinyjs::runjs("$('#myModal_peta').modal('show');")
+    shinyjs::runjs("$('#myModal_peta').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_peta, {
     shinyjs::runjs("$('#myModal_peta').modal('hide');")
   })
   
   observeEvent(input$showModal_production, {
-    shinyjs::runjs("$('#myModal_production').modal('show');")
+    shinyjs::runjs("$('#myModal_production').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_production, {
     shinyjs::runjs("$('#myModal_production').modal('hide');")
