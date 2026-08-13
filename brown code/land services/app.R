@@ -11,7 +11,6 @@ library(googlesheets4)
 library(shinyjs)
 library(zoo)
 library(reactable)
-library(reactablefmtr)
 library(flextable)
 library(htmltools)
 library(officer)
@@ -22,7 +21,7 @@ kapasitas_box <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0V
 data_spasial <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Data Spasial BU")
 penyimpanan_data_spasial <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Penyimpanan Data Spasial")
 produk <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Produk")
-land_acq <- read_sheet("https://docs.google.com/spreadsheets/d/1LlZ-mprcpXeK-4NjVFoR2664Zs6-eLit-Ank6ciqmHY/edit?usp=sharing", sheet = "Land Acq")
+land_acq <- read_sheet("https://docs.google.com/spreadsheets/d/1LlZ-mprcpXeK-4NjVFoR2664Zs6-eLit-Ank6ciqmHY/edit?usp=sharing", sheet = "Land Acq 2025")
 
 cols_left <- c("BU", "Project", "Target 2025\n (Ha)")
 cols_right <- c("YTD", "% YTD")
@@ -30,22 +29,40 @@ actual_plan_cols <- setdiff(names(land_acq), c(cols_left, cols_right))
 month_names <- unique(sub(" (Plan|Actual|%)$", "", actual_plan_cols))
 
 ui <- fluidPage(
-
+  
   
   bulmaHero(
     tags$head(
       tags$style(HTML("
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
         h1 {
           font-weight: bold;
           font-size: 2.5em;
           margin-top: 30px;
+          animation: fadeInDown 0.8s ease-out;
         }
         p {
           font-size: 1.1em;
@@ -68,18 +85,26 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -103,13 +128,56 @@ ui <- fluidPage(
           margin-top: 10px;
         }
         #showModal_aldas, #showModal_almis, #showModal_laser {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        #showModal_aldas::before, #showModal_almis::before, #showModal_laser::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
+        }
+        #showModal_aldas:hover, #showModal_almis:hover, #showModal_laser:hover {
+          background-color: #F7F7F7;
+          color: #444F3F;
+          transform: translateY(-2px);
+        }
+        #showModal_aldas:hover::before, #showModal_almis:hover::before, #showModal_laser:hover::before {
+          left: 130%;
+        }
+        .ui.modal {
+          animation: modalPopIn 0.35s ease-out;
+        }
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
+          text-align: center;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
         }
         .rt-search input {
           color: black !important;
@@ -163,7 +231,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_aldas", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_aldas", "Close")
                     )
                   )
                 )
@@ -193,7 +261,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_almis", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_almis", "Close")
                     )
                   )
                 )
@@ -261,7 +329,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_laser", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_laser", "Close")
                     )
                   )
                 )
@@ -273,19 +341,19 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   observeEvent(input$showModal_aldas, {
-    shinyjs::runjs("$('#myModal_aldas').modal('show');")
+    shinyjs::runjs("$('#myModal_aldas').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_aldas, {
     shinyjs::runjs("$('#myModal_aldas').modal('hide');")
   })
   observeEvent(input$showModal_almis, {
-    shinyjs::runjs("$('#myModal_almis').modal('show');")
+    shinyjs::runjs("$('#myModal_almis').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_almis, {
     shinyjs::runjs("$('#myModal_almis').modal('hide');")
   })
   observeEvent(input$showModal_laser, {
-    shinyjs::runjs("$('#myModal_laser').modal('show');")
+    shinyjs::runjs("$('#myModal_laser').modal({transition: 'scale', duration: 300}).modal('show');")
   })
   observeEvent(input$closeModal_laser, {
     shinyjs::runjs("$('#myModal_laser').modal('hide');")
@@ -294,7 +362,7 @@ server <- function(input, output, session) {
   # Card 1: ALDAS
   output$picture_layout_gedung <- renderUI({
     tags$img(
-      src = "sapta.png", 
+      src = "https://lh3.googleusercontent.com/d/1UosfAk5tXoZkYjh7dePinFD052Nth9WV", 
       alt = "Sapta", 
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
@@ -480,7 +548,7 @@ server <- function(input, output, session) {
     pct_cols <- grep("%", names(filtered_data), value = TRUE)
     num_cols <- setdiff(names(filtered_data), pct_cols)
     
-
+    
     filtered_data[num_cols] <- lapply(filtered_data[num_cols], function(x) {
       if (is.numeric(x)) round(x, 2) else x
     })
