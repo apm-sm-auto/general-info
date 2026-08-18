@@ -20,10 +20,10 @@ gs4_deauth()
 kapasitas_box <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Kapasitas Box")
 data_spasial <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Data Spasial BU")
 penyimpanan_data_spasial <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Penyimpanan Data Spasial")
-produk <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Produk")
-land_acq <- read_sheet("https://docs.google.com/spreadsheets/d/1LlZ-mprcpXeK-4NjVFoR2664Zs6-eLit-Ank6ciqmHY/edit?usp=sharing", sheet = "Land Acq 2025")
+produk <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Produk 2026")
+land_acq <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Land Acq")
 
-cols_left <- c("BU", "Project", "Target 2025\n (Ha)")
+cols_left <- c("BU", "Project", "Target 2026\n (Ha)")
 cols_right <- c("YTD", "% YTD")
 actual_plan_cols <- setdiff(names(land_acq), c(cols_left, cols_right))
 month_names <- unique(sub(" (Plan|Actual|%)$", "", actual_plan_cols))
@@ -203,7 +203,7 @@ ui <- fluidPage(
       "))
     ),
     br(),
-    h1("Discover More About Land Services Activities"),
+    h1("Land Services General Info"),
     br(),
     
     div(class = "display-card",
@@ -525,7 +525,7 @@ server <- function(input, output, session) {
     filtered_data <- filtered_data %>%
       mutate(
         across(ends_with(" Actual"), as.numeric),
-        across("Target 2025\n (Ha)", as.numeric)
+        across("Target 2026\n (Ha)", as.numeric)
       )
     
     actual_cols <- month_cols[grepl(" Actual$", month_cols)]
@@ -533,16 +533,16 @@ server <- function(input, output, session) {
       filtered_data <- filtered_data %>%
         mutate(
           YTD = rowSums(select(., all_of(actual_cols)), na.rm = TRUE),
-          `% YTD` = ifelse(YTD == 0, 0, ifelse(`Target 2025\n (Ha)` == 0, 1, YTD / `Target 2025\n (Ha)`))
+          `% YTD` = ifelse(YTD == 0, 0, ifelse(`Target 2026\n (Ha)` == 0, 1, YTD / `Target 2026\n (Ha)`))
         ) %>%
-        relocate(YTD, `% YTD`, .after = "Target 2025\n (Ha)")
+        relocate(YTD, `% YTD`, .after = "Target 2026\n (Ha)")
     } else {
       filtered_data <- filtered_data %>%
         mutate(
           YTD = 0,
           `% YTD` = 0
         ) %>%
-        relocate(YTD, `% YTD`, .after = "Target 2025\n (Ha)")
+        relocate(YTD, `% YTD`, .after = "Target 2026\n (Ha)")
     }
     
     pct_cols <- grep("%", names(filtered_data), value = TRUE)
