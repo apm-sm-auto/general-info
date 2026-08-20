@@ -12,11 +12,18 @@ library(reactable)
 
 gs4_deauth()
 
-project_revegetasi <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "List Project RLI Revegetasi")
-pemeliharaan_reklamasi_ai <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi AI")
-pemeliharaan_reklamasi_bc <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi BC")
-parameter_keberhasilan_ai <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Parameter Keberhasilan AI")
-parameter_keberhasilan_bc <- read_sheet("https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing", sheet = "Parameter Keberhasilan BC")
+SHEET_URL <- "https://docs.google.com/spreadsheets/d/1DWisscu9pNnRNKXvoO5G7SyCgi73Nd7Qo8MN6bI8-qY/edit?usp=sharing"
+
+project_revegetasi <- read_sheet(SHEET_URL, sheet = "List Project RLI Revegetasi")
+pemeliharaan_reklamasi_ai <- read_sheet(SHEET_URL, sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi AI")
+pemeliharaan_reklamasi_bc <- read_sheet(SHEET_URL, sheet = "Kegiatan Pemeliharaan Tanaman Area Reklamasi BC")
+parameter_keberhasilan_ai <- read_sheet(SHEET_URL, sheet = "Parameter Keberhasilan AI")
+parameter_keberhasilan_bc <- read_sheet(SHEET_URL, sheet = "Parameter Keberhasilan BC")
+
+# Keterangan tanggal update per card (sheet name: "keterangan").
+# Expected columns: "Kartu" (key: visimisi, proses, area, project) and
+# "Tanggal Update" (free text, e.g. "29/07/2026").
+keterangan_data <- read_sheet(SHEET_URL, sheet = "keterangan")
 
 ui <- fluidPage(
   
@@ -110,6 +117,18 @@ ui <- fluidPage(
           font-weight: 600;
           margin-bottom: 20px;
         }
+        .update-date {
+          display: inline-block;
+          font-size: 0.7em;
+          font-weight: 600;
+          color: #2e6b1f;
+          background-color: #e6f4ea;
+          border: 1px solid #b7dfb0;
+          border-radius: 12px;
+          padding: 3px 12px;
+          margin-top: -10px;
+          margin-bottom: 15px;
+        }
         .learn-more {
           color: #1a0dab;
           font-weight: bold;
@@ -197,6 +216,7 @@ ui <- fluidPage(
             img(src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-6F8vtzs_o26z5jIhAMfGRV2oWguFE5_TLli0wHXA8LeYRGVDf6HnJ51BRcLQKXZ5aG0&usqp=CAU"),
             div(class = "content",
                 h3("Visi Misi"),
+                uiOutput("update_date_visimisi"),
                 semanticPage(
                   title = "visi_misi",
                   shinyjs::useShinyjs(),
@@ -227,6 +247,7 @@ ui <- fluidPage(
             img(src = "https://blue.kumparan.com/image/upload/fl_progressive,fl_lossy,c_fill,f_auto,q_auto:best,w_640/v1536366687/foqozjbquq4qulkmiywg.jpg"),
             div(class = "content",
                 h3("Bisnis Proses"),
+                uiOutput("update_date_proses"),
                 semanticPage(
                   title = "bisnis_proses",
                   shinyjs::useShinyjs(),
@@ -275,6 +296,7 @@ ui <- fluidPage(
             img(src = "https://lh3.googleusercontent.com/d/1C9KYxw20askwwES4oYVZo68lGzpRITsr"),
             div(class = "content",
                 h3("Area"),
+                uiOutput("update_date_area"),
                 semanticPage(
                   title = "area",
                   shinyjs::useShinyjs(),
@@ -308,6 +330,7 @@ ui <- fluidPage(
             img(src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSsa7wX7vLi8bFGvmV0fJxB0VNGdfUcBybN9Q&s"),
             div(class = "content",
                 h3("Project"),
+                uiOutput("update_date_project"),
                 semanticPage(
                   title = "project",
                   shinyjs::useShinyjs(),
@@ -366,6 +389,30 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+  
+  # ---- Keterangan tanggal update per card ----
+  # Looks up the "Tanggal Update" value for a given card key ("visimisi",
+  # "proses", "area", "project") from the "keterangan" sheet. Returns NULL
+  # if the key isn't found or is blank, in which case the caller should
+  # render nothing.
+  get_update_date <- function(card_key) {
+    row <- keterangan_data[keterangan_data$Kartu == card_key, ]
+    if (nrow(row) == 0 || is.na(row$`Tanggal Update`[1])) return(NULL)
+    date_str <- trimws(as.character(row$`Tanggal Update`[1]))
+    if (nchar(date_str) == 0) return(NULL)
+    date_str
+  }
+  
+  render_update_date <- function(card_key) {
+    date_str <- get_update_date(card_key)
+    if (is.null(date_str)) return(NULL)
+    div(class = "update-date", paste("Last Updated:", date_str))
+  }
+  
+  output$update_date_visimisi <- renderUI({ render_update_date("visimisi") })
+  output$update_date_proses   <- renderUI({ render_update_date("proses") })
+  output$update_date_area     <- renderUI({ render_update_date("area") })
+  output$update_date_project  <- renderUI({ render_update_date("project") })
   
   observeEvent(input$showModal_visi_misi, {
     shinyjs::runjs("$('#myModal_visi_misi').modal({transition: 'scale', duration: 300}).modal('show');")
