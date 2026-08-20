@@ -76,6 +76,11 @@ unit                <- read_sheet(sheet_url, sheet = "Unit")               %>% f
 listrik             <- read_sheet(sheet_url, sheet = "Listrik")            %>% fix_list_cols()
 wtp                 <- read_sheet(sheet_url, sheet = "WTP")                %>% fix_list_cols()
 
+# Keterangan tanggal update per card (sheet name: "keterangan").
+# Expected columns: "Kartu" (key: tanjung, halong, asset) and
+# "Tanggal Update" (free text, e.g. "29/07/2026").
+keterangan_data     <- read_sheet(sheet_url, sheet = "keterangan")         %>% fix_list_cols()
+
 
 ui <- fluidPage(
   
@@ -168,6 +173,18 @@ ui <- fluidPage(
           font-weight: 600;
           margin-bottom: 20px;
         }
+        .update-date {
+          display: inline-block;
+          font-size: 0.7em;
+          font-weight: 600;
+          color: #2e6b1f;
+          background-color: #e6f4ea;
+          border: 1px solid #b7dfb0;
+          border-radius: 12px;
+          padding: 3px 12px;
+          margin-top: -10px;
+          margin-bottom: 15px;
+        }
         .learn-more {
           color: #1a0dab;
           font-weight: bold;
@@ -253,6 +270,7 @@ ui <- fluidPage(
             img(src = "https://lh3.googleusercontent.com/d/1C9KYxw20askwwES4oYVZo68lGzpRITsr"),
             div(class = "content",
                 h3("Kebun Tanjung"),
+                uiOutput("update_date_tanjung"),
                 semanticPage(
                   title = "Kebun Tanjung",
                   shinyjs::useShinyjs(),
@@ -317,6 +335,7 @@ ui <- fluidPage(
             img(src = "https://lh3.googleusercontent.com/d/13g5TrYcEtDjhuTvVBlEk4g9TFOx_aOI9"),
             div(class = "content",
                 h3("Kebun Halong"),
+                uiOutput("update_date_halong"),
                 semanticPage(
                   title = "Kebun Halong",
                   shinyjs::useShinyjs(),
@@ -376,6 +395,7 @@ ui <- fluidPage(
             img(src = "https://storage.googleapis.com/storage-ajaib-prd-platform-wp-artifact/2022/08/Adaro-Energy-IDX-ADRO-800x445-1.jpeg"),
             div(class = "content",
                 h3("Asset"),
+                uiOutput("update_date_asset"),
                 semanticPage(
                   title = "Asset",
                   shinyjs::useShinyjs(),
@@ -428,6 +448,28 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+  
+  # ---- Keterangan tanggal update per card ----
+  # Looks up the "Tanggal Update" value for a given card key ("tanjung",
+  # "halong", "asset") from the "keterangan" sheet. Returns NULL if the key
+  # isn't found or is blank, in which case the caller should render nothing.
+  get_update_date <- function(card_key) {
+    row <- keterangan_data[keterangan_data$Kartu == card_key, ]
+    if (nrow(row) == 0 || is.na(row$`Tanggal Update`[1])) return(NULL)
+    date_str <- trimws(as.character(row$`Tanggal Update`[1]))
+    if (nchar(date_str) == 0) return(NULL)
+    date_str
+  }
+  
+  render_update_date <- function(card_key) {
+    date_str <- get_update_date(card_key)
+    if (is.null(date_str)) return(NULL)
+    div(class = "update-date", paste("Last Updated:", date_str))
+  }
+  
+  output$update_date_tanjung <- renderUI({ render_update_date("tanjung") })
+  output$update_date_halong  <- renderUI({ render_update_date("halong") })
+  output$update_date_asset   <- renderUI({ render_update_date("asset") })
   
   observeEvent(input$showModal_kebun_tjg, {
     shinyjs::runjs("$('#myModal_kebun_tjg').modal({transition: 'scale', duration: 300}).modal('show');")
