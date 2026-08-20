@@ -21,6 +21,11 @@ area_detail_data      <- read_sheet(SHEET_URL, sheet = "Detail Petak")
 summary_resources_data <- read_sheet(SHEET_URL, sheet = "Summary Resources")
 detail_vendor_data    <- read_sheet(SHEET_URL, sheet = "Detail Vendor")
 
+# Keterangan tanggal update per card (sheet name: "keterangan").
+# Expected columns: "Kartu" (key: project, area, summary, vendor) and
+# "Tanggal Update" (free text, e.g. "29/07/2026").
+keterangan_data <- read_sheet(SHEET_URL, sheet = "keterangan")
+
 # ---- Area Detail: pre-compute totals + category list ------------------------
 # TOTAL row must land at the end of each "Kategori Rehab DAS" group. Rows are
 # sorted by that column first so they're contiguous, then grouped/summed by
@@ -144,12 +149,15 @@ category_row_style <- function(is_category_vec, indent_first_col = FALSE) {
 
 # One "feature card" (image + title + modal trigger) so each of the four
 # cards below is a single declarative call instead of ~25 lines of
-# hand-nested divs each.
-feature_card <- function(modal_id, title, img_src, modal_content) {
+# hand-nested divs each. `update_key`, if given, renders a "Last Updated"
+# badge under the title, sourced from output$update_date_<update_key>
+# (see server -- looked up from the "keterangan" sheet).
+feature_card <- function(modal_id, title, img_src, modal_content, update_key = NULL) {
   div(class = "feature-card",
       img(src = img_src),
       div(class = "content",
           h3(title),
+          if (!is.null(update_key)) uiOutput(paste0("update_date_", update_key)),
           semanticPage(
             title = modal_id,
             shinyjs::useShinyjs(),
@@ -275,6 +283,18 @@ ui <- fluidPage(
           color: #437057;
           font-weight: 600;
           margin-bottom: 20px;
+        }
+        .update-date {
+          display: inline-block;
+          font-size: 0.7em;
+          font-weight: 600;
+          color: #2e6b1f;
+          background-color: #e6f4ea;
+          border: 1px solid #b7dfb0;
+          border-radius: 12px;
+          padding: 3px 12px;
+          margin-top: -10px;
+          margin-bottom: 15px;
         }
         .learn-more {
           color: #1a0dab;
@@ -417,7 +437,8 @@ ui <- fluidPage(
         feature_card(
           "project_category", "Project Category",
           "https://cdn.antaranews.com/cache/1200x800/2024/01/22/Foto-DAS-Adaro.jpeg",
-          table_box("project_category_section1")
+          table_box("project_category_section1"),
+          update_key = "project"
         ),
         feature_card(
           "area_detail", "Area Detail",
@@ -445,17 +466,20 @@ ui <- fluidPage(
                             reactableOutput("area_detail_main")
                         )
             )
-          )
+          ),
+          update_key = "area"
         ),
         feature_card(
           "summary_resources", "Summary Resources",
           "https://akcdn.detik.net.id/visual/2015/05/28/dac4cddc-4bc0-433a-9a50-e41ff01c133a_169.jpg?w=1200",
-          table_box("summary_resources_section")
+          table_box("summary_resources_section"),
+          update_key = "summary"
         ),
         feature_card(
           "detail_vendor", "Detail Vendor",
           "https://assetd.kompas.id/rcs7pX7CGTp5SUfEzPkhAh236XI=/fit-in/1024x855/filters:format(webp):quality(80)/https://asset.kgnewsroom.com/photo/pre/2020/11/08/4ecb30c2-2163-49fc-b16d-755c680be144_JPG.jpg",
-          table_box("detail_vendor")
+          table_box("detail_vendor"),
+          update_key = "vendor"
         )
     )
   )
@@ -465,6 +489,30 @@ ui <- fluidPage(
 # ---- Server ------------------------------------------------------------------
 
 server <- function(input, output, session) {
+  
+  # ---- Keterangan tanggal update per card ----
+  # Looks up the "Tanggal Update" value for a given card key ("project",
+  # "area", "summary", "vendor") from the "keterangan" sheet. Returns NULL
+  # if the key isn't found or is blank, in which case the caller should
+  # render nothing.
+  get_update_date <- function(card_key) {
+    row <- keterangan_data[keterangan_data$Kartu == card_key, ]
+    if (nrow(row) == 0 || is.na(row$`Tanggal Update`[1])) return(NULL)
+    date_str <- trimws(as.character(row$`Tanggal Update`[1]))
+    if (nchar(date_str) == 0) return(NULL)
+    date_str
+  }
+  
+  render_update_date <- function(card_key) {
+    date_str <- get_update_date(card_key)
+    if (is.null(date_str)) return(NULL)
+    div(class = "update-date", paste("Last Updated:", date_str))
+  }
+  
+  output$update_date_project <- renderUI({ render_update_date("project") })
+  output$update_date_area    <- renderUI({ render_update_date("area") })
+  output$update_date_summary <- renderUI({ render_update_date("summary") })
+  output$update_date_vendor  <- renderUI({ render_update_date("vendor") })
   
   # Wire up show/hide for every modal in one loop instead of 4 repeated pairs.
   lapply(MODAL_IDS, function(id) {
