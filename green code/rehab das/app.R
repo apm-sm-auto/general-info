@@ -12,7 +12,7 @@ library(reactable)
 
 gs4_deauth()
 
-# ---- Data ------------------------------------------------------------------
+# ---- Data ---------------------------------------------------------------
 
 SHEET_URL <- "https://docs.google.com/spreadsheets/d/1YTP3XM-D7xeP6oSaoFNU5N-4pwObsi3pI87gDPNQxXI/edit?usp=sharing"
 
