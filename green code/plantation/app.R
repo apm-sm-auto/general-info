@@ -455,8 +455,23 @@ server <- function(input, output, session) {
   # isn't found or is blank, in which case the caller should render nothing.
   get_update_date <- function(card_key) {
     row <- keterangan_data[keterangan_data$Kartu == card_key, ]
-    if (nrow(row) == 0 || is.na(row$`Tanggal Update`[1])) return(NULL)
-    date_str <- trimws(as.character(row$`Tanggal Update`[1]))
+    if (nrow(row) == 0) return(NULL)
+    
+    raw_val <- row$`Tanggal Update`[[1]]  # [[1]] safely unwraps list-column elements
+    
+    if (is.null(raw_val) || (length(raw_val) == 1 && is.na(raw_val))) return(NULL)
+    
+    # Convert whatever type comes back into a proper date string
+    if (inherits(raw_val, "POSIXct") || inherits(raw_val, "Date")) {
+      date_str <- format(as.Date(raw_val), "%d/%m/%Y")
+    } else if (is.numeric(raw_val)) {
+      # Epoch seconds (googlesheets4 sometimes returns this when the column
+      # is a list-column of datetimes)
+      date_str <- format(as.Date(as.POSIXct(raw_val, origin = "1970-01-01", tz = "UTC")), "%d/%m/%Y")
+    } else {
+      date_str <- trimws(as.character(raw_val))
+    }
+    
     if (nchar(date_str) == 0) return(NULL)
     date_str
   }
