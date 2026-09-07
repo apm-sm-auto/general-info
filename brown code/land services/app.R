@@ -23,6 +23,8 @@ penyimpanan_data_spasial <- read_sheet("https://docs.google.com/spreadsheets/d/1
 produk <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Produk 2026")
 land_acq <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "Land Acq")
 
+keterangan_data <- read_sheet("https://docs.google.com/spreadsheets/d/1eXmpXfa6T0VZCa-uFO83eNjKC3R2K6hqzJk5LK_bHR0/edit#gid=0", sheet = "keterangan")
+
 cols_left <- c("BU", "Project", "Target 2026\n (Ha)")
 cols_right <- c("YTD", "% YTD")
 actual_plan_cols <- setdiff(names(land_acq), c(cols_left, cols_right))
@@ -120,6 +122,18 @@ ui <- fluidPage(
           font-weight: 600;
           margin-bottom: 20px;
         }
+        .update-date {
+          display: inline-block;
+          font-size: 0.7em;
+          font-weight: 600;
+          color: #2e6b1f;
+          background-color: #e6f4ea;
+          border: 1px solid #b7dfb0;
+          border-radius: 12px;
+          padding: 3px 12px;
+          margin-top: -10px;
+          margin-bottom: 15px;
+        }
         .learn-more {
           color: #1a0dab;
           font-weight: bold;
@@ -211,6 +225,7 @@ ui <- fluidPage(
             img(src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRki_1ouOadIuyAd4thAZRCOER_NFQ_ALAHAg&s"),  
             div(class = "content",
                 h3("ALDAS"),
+                uiOutput("update_date_aldas"),
                 semanticPage(
                   title = "aldas",
                   shinyjs::useShinyjs(),
@@ -241,6 +256,7 @@ ui <- fluidPage(
             img(src = "https://asset.kompas.com/crops/G7aIkb66V8n8RDOLrL94L5gyDzE=/298x0:1599x867/1200x800/data/photo/2021/11/06/618640f35db0d.jpg"),  
             div(class = "content",
                 h3("ALMIS"),
+                uiOutput("update_date_almis"),
                 semanticPage(
                   title = "almis",
                   shinyjs::useShinyjs(),
@@ -271,6 +287,7 @@ ui <- fluidPage(
             img(src = "https://www.wsp.com/-/media/service/global/image/bnr-land-services-hero.jpg"),  
             div(class = "content",
                 h3("LMS"),
+                uiOutput("update_date_lms"),
                 semanticPage(
                   title = "laser",
                   shinyjs::useShinyjs(),
@@ -340,6 +357,36 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+  
+  get_update_date <- function(card_key) {
+    row <- keterangan_data[keterangan_data$Kartu == card_key, ]
+    if (nrow(row) == 0) return(NULL)
+    
+    raw_val <- row$`Tanggal Update`[[1]]
+    if (is.null(raw_val) || (length(raw_val) == 1 && is.na(raw_val))) return(NULL)
+    
+    if (inherits(raw_val, "POSIXct") || inherits(raw_val, "Date")) {
+      date_str <- format(as.Date(raw_val), "%d/%m/%Y")
+    } else if (is.numeric(raw_val)) {
+      date_str <- format(as.Date(as.POSIXct(raw_val, origin = "1970-01-01", tz = "UTC")), "%d/%m/%Y")
+    } else {
+      date_str <- trimws(as.character(raw_val))
+    }
+    
+    if (nchar(date_str) == 0) return(NULL)
+    date_str
+  }
+  
+  render_update_date <- function(card_key) {
+    date_str <- get_update_date(card_key)
+    if (is.null(date_str)) return(NULL)
+    div(class = "update-date", paste("Last Updated:", date_str))
+  }
+  
+  output$update_date_aldas <- renderUI({ render_update_date("aldas") })
+  output$update_date_almis <- renderUI({ render_update_date("almis") })
+  output$update_date_lms   <- renderUI({ render_update_date("lms") })
+  
   observeEvent(input$showModal_aldas, {
     shinyjs::runjs("$('#myModal_aldas').modal({transition: 'scale', duration: 300}).modal('show');")
   })
