@@ -8,7 +8,6 @@ library(DT)
 library(googlesheets4)
 library(shinyjs)
 library(zoo)
-library(memoise)
 library(reactable)
 library(officer)
 library(htmltools)
@@ -17,47 +16,78 @@ gs4_deauth()
 
 SHEET_URL <- "https://docs.google.com/spreadsheets/d/1kQCuGbRuChqsHzYqAKStk5B-Z_vwB7oOrbBEy3M3fCw/edit?usp=sharing"
 
-load_layout_data <- memoise(function() read_sheet(SHEET_URL, sheet = "layout"))
-load_klasifikasi_1_data <- memoise(function() read_sheet(SHEET_URL, sheet = "klasifikasi 1"))
-load_klasifikasi_2_data <- memoise(function() read_sheet(SHEET_URL, sheet = "klasifikasi 2"))
-load_feeding_data <- memoise(function() read_sheet(SHEET_URL, sheet = "feeding"))
-load_luas_kandang_data <- memoise(function() read_sheet(SHEET_URL, sheet = "luas kandang"))
-load_standard_manure_data <- memoise(function() read_sheet(SHEET_URL, sheet = "standard manure"))
-load_vaksin_data <- memoise(function() read_sheet(SHEET_URL, sheet = "vaksin"))
-load_pastura_data <- memoise(function() read_sheet(SHEET_URL, sheet = "pastura - lokasi"))
-load_kapasitas_pop_data <- memoise(function() read_sheet(SHEET_URL, sheet = "kapasitas produksi POP"))
-load_komposisi_pop_data <- memoise(function() read_sheet(SHEET_URL, sheet = "komposisi POP"))
-load_izin_pop_data <- memoise(function() read_sheet(SHEET_URL, sheet = "izin edar POP"))
-load_perbandingan_pop_data <- memoise(function() read_sheet(SHEET_URL, sheet = "pupuk kandang vs POP"))
-load_manfaat_pop_data <- memoise(function() read_sheet(SHEET_URL, sheet = "manfaat POP"))
-load_kapasitas_poc_data <- memoise(function() read_sheet(SHEET_URL, sheet = "kapasitas POC"))
-load_komposisi_poc_data <- memoise(function() read_sheet(SHEET_URL, sheet = "komposisi POC"))
-load_izin_poc_data <- memoise(function() read_sheet(SHEET_URL, sheet = "izin edar POC"))
-load_manfaat_poc_data <- memoise(function() read_sheet(SHEET_URL, sheet = "manfaat POC"))
-load_kapasitas_produksi_data <- memoise(function() read_sheet(SHEET_URL, sheet = "mh_kapasitas produksi"))
-load_komposisi_material_data <- memoise(function() read_sheet(SHEET_URL, sheet = "mh_komposisi material"))
-load_after_nursery_data <- memoise(function() read_sheet(SHEET_URL, sheet = "nursery_after"))
-load_komposisi_media_data <- memoise(function() read_sheet(SHEET_URL, sheet = "nursery_komposisi"))
-load_penyiraman_data <- memoise(function() read_sheet(SHEET_URL, sheet = "nursery_penyiraman"))
-load_pemupukan_data <- memoise(function() read_sheet(SHEET_URL, sheet = "nursery_pemupukan"))
-load_asset_data <- memoise(function() read_sheet(SHEET_URL, sheet = "Asset"))
+layout_data <- read_sheet(SHEET_URL, sheet = "layout")
+klasifikasi_1_data <- read_sheet(SHEET_URL, sheet = "klasifikasi 1")
+klasifikasi_2_data <- read_sheet(SHEET_URL, sheet = "klasifikasi 2")
+feeding_data <- read_sheet(SHEET_URL, sheet = "feeding")
+luas_kandang_data <- read_sheet(SHEET_URL, sheet = "luas kandang")
+standard_manure_data <- read_sheet(SHEET_URL, sheet = "standard manure")
+vaksin_data <- read_sheet(SHEET_URL, sheet = "vaksin")
+pastura_data <- read_sheet(SHEET_URL, sheet = "pastura - lokasi")
+kapasitas_pop_data <- read_sheet(SHEET_URL, sheet = "kapasitas produksi POP")
+komposisi_pop_data <- read_sheet(SHEET_URL, sheet = "komposisi POP")
+izin_pop_data <- read_sheet(SHEET_URL, sheet = "izin edar POP")
+perbandingan_pop_data <- read_sheet(SHEET_URL, sheet = "pupuk kandang vs POP")
+manfaat_pop_data <- read_sheet(SHEET_URL, sheet = "manfaat POP")
+kapasitas_poc_data <- read_sheet(SHEET_URL, sheet = "kapasitas POC")
+komposisi_poc_data <- read_sheet(SHEET_URL, sheet = "komposisi POC")
+izin_poc_data <- read_sheet(SHEET_URL, sheet = "izin edar POC")
+manfaat_poc_data <- read_sheet(SHEET_URL, sheet = "manfaat POC")
+kapasitas_produksi_data <- read_sheet(SHEET_URL, sheet = "mh_kapasitas produksi")
+komposisi_material_data <- read_sheet(SHEET_URL, sheet = "mh_komposisi material")
+after_nursery_data <- read_sheet(SHEET_URL, sheet = "nursery_after")
+komposisi_media_data <- read_sheet(SHEET_URL, sheet = "nursery_komposisi")
+penyiraman_data <- read_sheet(SHEET_URL, sheet = "nursery_penyiraman")
+pemupukan_data <- read_sheet(SHEET_URL, sheet = "nursery_pemupukan")
+asset_data <- read_sheet(SHEET_URL, sheet = "Asset")
+
+# Keterangan tanggal update per card (sheet name: "keterangan").
+# Expected columns: "Kartu" (key: layout, cattle, pop, poc, material, nursery, asset)
+# and "Tanggal Update" (free text, e.g. "20/08/2026").
+keterangan_data <- read_sheet(SHEET_URL, sheet = "keterangan")
+
+# Acquisition Date comes back from googlesheets4 as a full ISO timestamp
+# (e.g. "2017-08-30T00:00:00Z"). Reformat to dd/mm/yyyy to match the
+# "Tgl. IMB" column's display style.
+asset_data <- asset_data %>%
+  mutate(`Acquisition Date` = format(
+    as.Date(substr(as.character(`Acquisition Date`), 1, 10)),
+    "%d/%m/%Y"
+  ))
 
 
 ui <- fluidPage(
-  
   bulmaHero(
     tags$head(
       tags$style(HTML("
         body {
-          background-color: #444F3F;
+          background: linear-gradient(135deg, #3A4436 0%, #444F3F 50%, #4F5B48 100%);
           color: #F7F7F7;
           font-family: 'Helvetica Neue', sans-serif;
           text-align: center;
-          height: 100vh;
+          min-height: 100vh;
         }
+
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
         h1 {
           font-weight: bold;
           font-size: 2.5em;
+          animation: fadeInDown 0.8s ease-out;
         }
         p {
           color: black;
@@ -81,18 +111,27 @@ ui <- fluidPage(
           width: 100%;
           max-width: 260px;
           flex-shrink: 0;
-          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
           flex-direction: column;
-          transition: transform 0.3s ease;
+          transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+          animation: fadeInUp 0.6s ease-out backwards;
         }
+        .display-card .feature-card:nth-child(1) { animation-delay: 0.05s; }
+        .display-card .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .display-card .feature-card:nth-child(3) { animation-delay: 0.35s; }
+        .display-card .feature-card:nth-child(4) { animation-delay: 0.5s; }
         .feature-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+          transform: translateY(-10px) scale(1.02);
+          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
         }
         .feature-card img {
           width: 100%;
           height: 180px;
           object-fit: cover;
+          transition: transform 0.5s ease;
+        }
+        .feature-card:hover img {
+          transform: scale(1.08);
         }
         .feature-card .content {
           padding: 20px;
@@ -108,6 +147,18 @@ ui <- fluidPage(
           font-weight: 600;
           margin-bottom: 20px;
         }
+        .update-date {
+          display: inline-block;
+          font-size: 0.7em;
+          font-weight: 600;
+          color: #2e6b1f;
+          background-color: #e6f4ea;
+          border: 1px solid #b7dfb0;
+          border-radius: 12px;
+          padding: 3px 12px;
+          margin-top: -10px;
+          margin-bottom: 15px;
+        }
         .learn-more {
           color: #1a0dab;
           font-weight: bold;
@@ -115,18 +166,40 @@ ui <- fluidPage(
           align-self: flex-end;
           margin-top: 10px;
         }
-        #showModal_layout, #showModal_cattle, #showModal_pop, #showModal_poc, #showModal_material, #showModal_nursery, #showModal_asset {
+        #showModal_layout, #showModal_cattle, #showModal_pop, #showModal_poc,
+        #showModal_material, #showModal_nursery, #showModal_asset {
+          position: relative;
+          overflow: hidden;
           background-color: #444F3F;
           color: white;
           border: none;
           border-radius: 20px;
           padding: 10px 20px;
           cursor: pointer;
-          transition: background-color 0.3s ease, color 0.3s ease;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
         }
-        #showModal_layout:hover, #showModal_cattle:hover, #showModal_pop:hover, #showModal_poc:hover, #showModal_poc:hover, #showModal_nursery:hover, #showModal_asset:hover {
+        #showModal_layout::before, #showModal_cattle::before, #showModal_pop::before,
+        #showModal_poc::before, #showModal_material::before, #showModal_nursery::before,
+        #showModal_asset::before {
+          content: '';
+          position: absolute;
+          top: 0; left: -75%;
+          width: 50%; height: 100%;
+          background: linear-gradient(120deg, transparent, rgba(255,255,255,0.4), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.5s ease;
+        }
+        #showModal_layout:hover, #showModal_cattle:hover, #showModal_pop:hover,
+        #showModal_poc:hover, #showModal_material:hover, #showModal_nursery:hover,
+        #showModal_asset:hover {
           background-color: #F7F7F7;
           color: #444F3F;
+          transform: translateY(-2px);
+        }
+        #showModal_layout:hover::before, #showModal_cattle:hover::before, #showModal_pop:hover::before,
+        #showModal_poc:hover::before, #showModal_material:hover::before, #showModal_nursery:hover::before,
+        #showModal_asset:hover::before {
+          left: 130%;
         }
         .column.is-8 {
           flex: 0 0 66%;
@@ -138,17 +211,33 @@ ui <- fluidPage(
         }
         .horizontal{
           display: flex;
-          justify-content: space-between;
         }
         .reactable {
           background-color: white !important;
         }
-        .table-note {
+        .ui.modal {
+          animation: modalPopIn 0.35s ease-out;
+        }
+        .actions {
+          display: flex;
+          justify-content: flex-end;
+          padding: 15px 20px !important;
+        }
+        .actions .ui.button {
+          background-color: #444F3F !important;
+          color: white !important;
+          border: none;
+          border-radius: 20px;
+          padding: 10px 30px;
+          min-width: 120px;
           text-align: center;
-          padding: 12px 10px 0 10px;
-          color: #333;
-          font-style: italic;
-          font-size: 0.95em;
+          cursor: pointer;
+          transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+        }
+        .actions .ui.button:hover {
+          background-color: #F7F7F7 !important;
+          color: #444F3F !important;
+          transform: translateY(-2px);
         }
       "))
     ),
@@ -160,9 +249,10 @@ ui <- fluidPage(
     div(class = "display-card",
         # Card 1: layout
         div(class = "feature-card",
-            img(src = "layout.png"),
+            img(src = "https://lh3.googleusercontent.com/d/1RnoPFPjseHDYUxEFhLQ_ahedhMjhOrL4"),
             div(class = "content",
                 h3("Layout"),
+                uiOutput("update_date_layout"),
                 semanticPage(
                   title = "Layout",
                   shinyjs::useShinyjs(),
@@ -186,7 +276,7 @@ ui <- fluidPage(
                     ),
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_layout", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_layout", "Close")
                     )
                   )
                 )
@@ -198,6 +288,7 @@ ui <- fluidPage(
             img(src = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSRY7_ifdomFokBNtf8qhBCD_t-LPMXtrzodmQWyiP0fKFst6H9OUZM0oZYWyz094dKBc&usqp=CAU"),
             div(class = "content",
                 h3("Cattle Farming"),
+                uiOutput("update_date_cattle"),
                 semanticPage(
                   title = "Cattle Farming",
                   shinyjs::useShinyjs(),
@@ -207,7 +298,6 @@ ui <- fluidPage(
                     id = "myModal_cattle",
                     style = "min-width: 80%; margin-left: auto !important; margin-right: auto !important; top: 10% !important;",
                     div(class = "header", "Cattle Farming"),
-                    
                     div(class = "content",
                         br(),
                         bulmaColumns(
@@ -260,7 +350,7 @@ ui <- fluidPage(
                     
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_cattle", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_cattle", "Close")
                     )
                   )
                 )
@@ -272,6 +362,7 @@ ui <- fluidPage(
             img(src = "https://isroi.com/wp-content/uploads/2009/07/pelet04.jpg?w=400"),
             div(class = "content",
                 h3("Fertilizer (POP)"),
+                uiOutput("update_date_pop"),
                 semanticPage(
                   title = "Fertilizer (POP)",
                   shinyjs::useShinyjs(),
@@ -317,7 +408,7 @@ ui <- fluidPage(
                     
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_pop", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_pop", "Close")
                     )
                   )
                 )
@@ -329,6 +420,7 @@ ui <- fluidPage(
             img(src = "https://diperpa.badungkab.go.id/storage/olds/diperpa/Pupuk-Organik-Cair-POC-Sebagai-Alternatif-Pupuk-Buat-Petani_502271.jpg"),
             div(class = "content",
                 h3("Fertilizer (POC)"),
+                uiOutput("update_date_poc"),
                 semanticPage(
                   title = "Fertilizer (POC)",
                   shinyjs::useShinyjs(),
@@ -381,7 +473,7 @@ ui <- fluidPage(
                     
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_poc", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_poc", "Close")
                     )
                   )
                 )
@@ -393,6 +485,7 @@ ui <- fluidPage(
             img(src = "https://www.antaresenergi.com/wp-content/uploads/2019/11/supplier-hydroseeding-1080x675.jpg"),
             div(class = "content",
                 h3("Material Hydroseeding"),
+                uiOutput("update_date_material"),
                 semanticPage(
                   title = "Material Hydroseeding",
                   shinyjs::useShinyjs(),
@@ -426,7 +519,7 @@ ui <- fluidPage(
                     
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_material", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_material", "Close")
                     )
                   )
                 )
@@ -438,6 +531,7 @@ ui <- fluidPage(
             img(src = "https://images.bisnis.com/photos/2017/10/16/118076/nhadaro161017-1.jpeg"),
             div(class = "content",
                 h3("Nursery"),
+                uiOutput("update_date_nursery"),
                 semanticPage(
                   title = "Nursery",
                   shinyjs::useShinyjs(),
@@ -486,7 +580,7 @@ ui <- fluidPage(
                     
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_nursery", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_nursery", "Close")
                     )
                   )
                 )
@@ -498,6 +592,7 @@ ui <- fluidPage(
             img(src = "https://storage.googleapis.com/storage-ajaib-prd-platform-wp-artifact/2022/08/Adaro-Energy-IDX-ADRO-800x445-1.jpeg"),
             div(class = "content",
                 h3("Asset"),
+                uiOutput("update_date_asset"),
                 semanticPage(
                   title = "Asset",
                   shinyjs::useShinyjs(),
@@ -524,7 +619,7 @@ ui <- fluidPage(
                     
                     div(
                       class = "actions",
-                      div(class = "ui button", id = "closeModal_asset", "Close", style = "float: right;")
+                      div(class = "ui button", id = "closeModal_asset", "Close")
                     )
                   )
                 )
@@ -541,6 +636,48 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
+  
+  # ---- Keterangan tanggal update per card ----
+  # Looks up the "Tanggal Update" value for a given card key ("layout",
+  # "cattle", "pop", "poc", "material", "nursery", "asset") from the
+  # "keterangan" sheet. Returns NULL if the key isn't found or is blank,
+  # in which case the caller should render nothing.
+  get_update_date <- function(card_key) {
+    row <- keterangan_data[keterangan_data$Kartu == card_key, ]
+    if (nrow(row) == 0) return(NULL)
+    
+    raw_val <- row$`Tanggal Update`[[1]]  # [[1]] safely unwraps list-column elements
+    
+    if (is.null(raw_val) || (length(raw_val) == 1 && is.na(raw_val))) return(NULL)
+    
+    # Convert whatever type comes back into a proper date string
+    if (inherits(raw_val, "POSIXct") || inherits(raw_val, "Date")) {
+      date_str <- format(as.Date(raw_val), "%d/%m/%Y")
+    } else if (is.numeric(raw_val)) {
+      # Epoch seconds (googlesheets4 sometimes returns this when the column
+      # is a list-column of datetimes)
+      date_str <- format(as.Date(as.POSIXct(raw_val, origin = "1970-01-01", tz = "UTC")), "%d/%m/%Y")
+    } else {
+      date_str <- trimws(as.character(raw_val))
+    }
+    
+    if (nchar(date_str) == 0) return(NULL)
+    date_str
+  }
+  
+  render_update_date <- function(card_key) {
+    date_str <- get_update_date(card_key)
+    if (is.null(date_str)) return(NULL)
+    div(class = "update-date", paste("Last Updated:", date_str))
+  }
+  
+  output$update_date_layout <- renderUI({ render_update_date("layout") })
+  output$update_date_cattle <- renderUI({ render_update_date("cattle") })
+  output$update_date_pop <- renderUI({ render_update_date("pop") })
+  output$update_date_poc <- renderUI({ render_update_date("poc") })
+  output$update_date_material <- renderUI({ render_update_date("material") })
+  output$update_date_nursery <- renderUI({ render_update_date("nursery") })
+  output$update_date_asset <- renderUI({ render_update_date("asset") })
   
   create_reactable <- function(data) {
     reactable(
@@ -632,6 +769,63 @@ server <- function(input, output, session) {
   }
   
   
+  # ---- Merged-look reactable ----
+  # reactable has no native rowspan/merge-cell support. The standard
+  # workaround: for the given merge_cols, blank out a cell's value whenever
+  # it's identical to the value directly above it (comparing against the
+  # *original* data, not the sorted/filtered view, so this only looks right
+  # with sorting/filtering disabled — which matches our tables here).
+  create_reactable_merged <- function(data, merge_cols) {
+    col_defs <- list()
+    for (col in merge_cols) {
+      col_defs[[col]] <- colDef(
+        align = "center",
+        style = list(background = "white", color = "black"),
+        cell = function(value, index) {
+          is_blank <- function(x) is.na(x) || (is.character(x) && trimws(x) == "")
+          # Blank/NA cells (the rest of a merged range in the source sheet)
+          # always render as empty, regardless of what's above them.
+          if (is_blank(value)) return("")
+          # Otherwise, only blank it out if it's a literal repeat of the
+          # value directly above (handles merge ranges where every cell
+          # actually carries the same value, rather than being blank).
+          if (index > 1) {
+            prev <- data[[col]][index - 1]
+            if (!is_blank(prev) && identical(prev, value)) return("")
+          }
+          value
+        }
+      )
+    }
+    reactable(
+      data,
+      striped = FALSE,
+      bordered = FALSE,
+      searchable = FALSE,
+      highlight = TRUE,
+      pagination = FALSE,
+      columns = col_defs,
+      defaultColDef = colDef(
+        align = "center",
+        style = list(background = "white", color = "black")
+      ),
+      theme = reactableTheme(
+        headerStyle = list(
+          background = "#3C7D22",
+          color = "white",
+          fontWeight = "600",
+          textAlign = "center",
+          "padding-top" = "8px",
+          "padding-bottom" = "8px"
+        ),
+        tableStyle = list(borderCollapse = "collapse"),
+        inputStyle = list(color = "black"),
+        paginationStyle = list(color = "black"),
+        pageButtonStyle = list(color = "black")
+      )
+    )
+  }
+  
   observeEvent(input$showModal_layout, {
     shinyjs::runjs("$('#myModal_layout').modal('show');")
   })
@@ -684,7 +878,7 @@ server <- function(input, output, session) {
   # Card 1: Layout
   output$layout <- renderUI({
     tags$img(
-      src = "layout.png", 
+      src = "https://lh3.googleusercontent.com/d/1RnoPFPjseHDYUxEFhLQ_ahedhMjhOrL4", 
       alt = "layout", 
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
@@ -692,141 +886,140 @@ server <- function(input, output, session) {
   
   output$layout_table <- renderReactable({
     req(input$showModal_layout)
-    data <- load_layout_data()
+    data <- layout_data
     create_reactable(data)
   })
   
   # Card 2: Cattle Farming
   output$klasifikasi_1 <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_klasifikasi_1_data()
+    data <- klasifikasi_1_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$klasifikasi_2 <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_klasifikasi_2_data()
+    data <- klasifikasi_2_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$feeding <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_feeding_data()
+    data <- feeding_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$luas_kandang <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_luas_kandang_data()
+    data <- luas_kandang_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$standard_manure <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_standard_manure_data()
+    data <- standard_manure_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$vaksin <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_vaksin_data()
+    data <- vaksin_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$pastura <- renderReactable({
     req(input$showModal_cattle)
-    data <- load_pastura_data()
+    data <- pastura_data
     create_reactable(data)
   })
   
   # Card 3: POP Fertilizer
   output$kapasitas_pop <- renderReactable({
     req(input$showModal_pop)
-    data <- load_kapasitas_pop_data()
+    data <- kapasitas_pop_data
     create_reactable(data)
   })
   
   output$komposisi_pop <- renderReactable({
     req(input$showModal_pop)
-    data <- load_komposisi_pop_data()
+    data <- komposisi_pop_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$izin_pop <- renderReactable({
     req(input$showModal_pop)
-    data <- load_izin_pop_data()
-    create_reactable(data)
+    data <- izin_pop_data
+    create_reactable_merged(data, merge_cols = "Quality Standard")
   })
   
   output$perbandingan_pop <- renderReactable({
     req(input$showModal_pop)
-    data <- load_perbandingan_pop_data()
+    data <- perbandingan_pop_data
     create_reactable(data)
   })
   
   output$manfaat_pop <- renderReactable({
     req(input$showModal_pop)
-    data <- load_manfaat_pop_data()
+    data <- manfaat_pop_data
     create_reactable(data)
   })
   
   # Card 4: POC Fertilizer
   output$kapasitas_poc <- renderReactable({
     req(input$showModal_poc)
-    data <- load_kapasitas_poc_data()
+    data <- kapasitas_poc_data
     create_reactable(data)
   })
   
   output$komposisi_poc <- renderReactable({
     req(input$showModal_poc)
-    data <- load_komposisi_poc_data()
+    data <- komposisi_poc_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
   
   output$izin_poc <- renderReactable({
     req(input$showModal_poc)
-    data <- load_izin_poc_data()
+    data <- izin_poc_data
     create_reactable(data)
   })
   
   output$manfaat_poc <- renderReactable({
     req(input$showModal_poc)
-    data <- load_manfaat_poc_data()
+    data <- manfaat_poc_data
     create_reactable(data)
   })
   
   output$perbandingan_poc <- renderReactable({
     req(input$showModal_poc)
-    data <- load_perbandingan_pop_data()
+    data <- perbandingan_pop_data
     create_reactable(data)
   })
   
   # Card 5: Material Hydroseeding
   output$kapasitas_produksi <- renderReactable({
     req(input$showModal_material)
-    data <- load_kapasitas_produksi_data()
-    create_reactable
-    
+    data <- kapasitas_produksi_data
+    create_reactable(data)
   })
   
   output$komposisi_material <- renderReactable({
     req(input$showModal_material)
-    data <- load_komposisi_material_data()
+    data <- komposisi_material_data
     create_reactable(data)
   })
   
   # Card 6: Nursery
   output$proses_nursery <- renderUI({
     tags$img(
-      src = "proses_nursery.jpg", 
+      src = "https://lh3.googleusercontent.com/d/1pWL-zqEQllUKEvRVdixJCZQUoCWEv4PZ", 
       alt = "nursery", 
       style = "width:100%; height:100%; display:block; object-fit:cover;"
     )
@@ -834,7 +1027,7 @@ server <- function(input, output, session) {
   
   output$after_nursery <- renderReactable({
     req(input$showModal_nursery)
-    data <- load_after_nursery_data()
+    data <- after_nursery_data
     last_row <- nrow(data)
     create_reactable_footer(data, footer_row_index = last_row)
   })
@@ -842,7 +1035,7 @@ server <- function(input, output, session) {
   # ---- Komposisi Media: last row is a merged, centered note, not a data row ----
   output$komposisi_media <- renderReactable({
     req(input$showModal_nursery)
-    data <- load_komposisi_media_data()
+    data <- komposisi_media_data
     
     # Drop the last row from the table itself; it's rendered separately below
     # as a full-width centered note (see output$komposisi_media_note).
@@ -852,7 +1045,7 @@ server <- function(input, output, session) {
   
   output$komposisi_media_note <- renderUI({
     req(input$showModal_nursery)
-    data <- load_komposisi_media_data()
+    data <- komposisi_media_data
     
     note_row <- data[nrow(data), , drop = FALSE]
     # Collect whichever cell(s) in the last row actually have text, in case
@@ -871,14 +1064,14 @@ server <- function(input, output, session) {
   
   output$penyiraman <- renderReactable({
     req(input$showModal_nursery)
-    data <- load_penyiraman_data()
+    data <- penyiraman_data
     create_reactable(data)
   })
   
   # ---- Pemupukan: last row is a merged, centered note, not a data row ----
   output$pemupukan <- renderReactable({
     req(input$showModal_nursery)
-    data <- load_pemupukan_data()
+    data <- pemupukan_data
     
     main_data <- data[-nrow(data), , drop = FALSE]
     create_reactable(main_data)
@@ -886,7 +1079,7 @@ server <- function(input, output, session) {
   
   output$pemupukan_note <- renderUI({
     req(input$showModal_nursery)
-    data <- load_pemupukan_data()
+    data <- pemupukan_data
     
     note_row <- data[nrow(data), , drop = FALSE]
     vals <- unlist(lapply(note_row, function(x) {
@@ -904,7 +1097,7 @@ server <- function(input, output, session) {
   
   output$asset <- renderReactable ({
     reactable(
-      load_asset_data,
+      asset_data,
       striped = FALSE,
       bordered = FALSE,
       searchable = FALSE,
